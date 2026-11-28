@@ -229,3 +229,7 @@ On 28 November 2026, all 14 narration checks and 141 website tests passed in the
 ## MED-16-REL — Private Site release
 
 Private Site version 14 deployed on 28 November 2026 at 19:44 Dublin time from hosted source `ba470cb3cfa188dc417e63fa40d4cf3fed5f9141`. Previous private Site version 13 is available for rollback.
+
+## WEB-11 — Chapter label capitalization
+
+[Step record](steps/WEB-11.md). Planned 28 November 2026. Acceptance: capitalize displayed chapter titles in the shared Listen and Watch controls while preserving dates, existing acronyms and narration.
