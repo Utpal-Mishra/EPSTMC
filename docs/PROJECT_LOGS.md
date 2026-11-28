@@ -493,3 +493,8 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 
 - WEB-10-QA Experiment: measured both modes at desktop and mobile widths. Confirmed one button row and matching control heights, with stacked fields on mobile.
 - WEB-10-REL System: Site version 12 deployed privately. The live URL reached the owner sign-in gate.
+## MED-16 — Narration speed and playback position
+
+- Product / Feature: apply changes to browser narration speed at the next sentence without restarting playback.
+- System / Decision: keep browser speech and its playback queue intact on speed changes. Use individual sentences so the new speed takes effect promptly.
+- Experiment: regression checks cover active and paused narration. See [MED-16](steps/MED-16.md).
