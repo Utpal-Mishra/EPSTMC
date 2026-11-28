@@ -484,3 +484,9 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | Merchant & Fulfilment | Not applicable; no paid activation. |
 | Expansion | Agency response, operational status, coverage and device QA gaps retained. |
 | Decision | Keep owner-only v10 and source; no redeploy or editorial approval. |
+
+## WEB-10 — listening control alignment, 28 November 2026
+
+- Product / Feature: aligned the shared Listen and Watch playback buttons and grouped the chapter and speed fields beneath them.
+- System / Experiment: the Worker build and 127 website tests passed. Local Chromium verified desktop and mobile layout and chapter selection and reset.
+- Decision: use a shared scoped layout for both browser narration and the captioned storyboard. See [WEB-10](steps/WEB-10.md).

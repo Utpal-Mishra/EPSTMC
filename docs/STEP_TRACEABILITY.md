@@ -199,3 +199,9 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Record | Acceptance | Status |
 | --- | --- | --- | --- |
 | D28 | [Release reconciliation and freshness](steps/D28.md) | Existing PR #11 merged after five successful CI jobs; private access and one persisted intake verified. | Operations VERIFIED; documentation CI pending; no new application change |
+
+## WEB-10 — listening control alignment, 28 November 2026
+
+| Step | Record | Acceptance | Status |
+| --- | --- | --- | --- |
+| WEB-10 | [Listening control alignment](steps/WEB-10.md) | Align playback buttons and both labelled selectors in Listen and Watch, including narrow layouts. Preserve playback control behavior. | Implemented and locally validated |
