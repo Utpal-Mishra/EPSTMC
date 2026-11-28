@@ -24,7 +24,7 @@ const voice=(name,lang='en-GB')=>({name,lang,voiceURI:name});
 test('automatically picks a natural English voice and applies measured heading/body pace',()=>{
  const x=setup({voices:[voice('Basic Irish','en-IE'),voice('Natural English'),voice('Natural French','fr-FR')]});
  x.elements.get('#speech-play').onclick();assert.equal(x.spoken[0].voice.name,'Natural English');assert.equal(x.spoken[0].lang,'en-GB');assert.equal(x.spoken[0].rate,0.92);
- x.spoken[0].onend();assert.equal(x.tick(),430);assert.equal(x.spoken[1].rate,0.97);assert.ok(x.spoken[1].text.includes('could improve'));
+ x.spoken[0].onend();assert.equal(x.tick(),430);assert.equal(x.spoken[1].rate,0.97);assert.equal(x.spoken[1].text,'The evidence is limited.');
 });
 test('voice availability arriving later refreshes selection without starting playback',()=>{
  const voices=[];const x=setup({voices});assert.equal(x.spoken.length,0);voices.push(voice('Neural English'));x.events.voiceschanged();
@@ -35,6 +35,35 @@ test('remembers an explicit voice and finer narration speed with no provider req
  const x=setup({voices:[voice('Enhanced English'),voice('Basic English')],stored:{voice:'Basic English',rate:1.1}});
  x.elements.get('#speech-play').onclick();assert.equal(x.spoken[0].voice.name,'Basic English');assert.equal(x.spoken[0].rate,1.1*0.92);
  x.elements.get('#speech-rate').onchange({target:{value:'0.9'}});assert.equal(JSON.parse(x.store.get('epstmc-narration-v1')).rate,0.9);
+});
+test('changing speed mid-sentence preserves the queue and applies it to the next sentence',()=>{
+ const x=setup();
+ x.elements.get('#speech-play').onclick();
+ x.spoken[0].onend();x.tick();
+ const sentence=x.spoken[1];
+ x.elements.get('#speech-rate').onchange({target:{value:'1.25'}});
+ assert.equal(x.spoken.length,2);
+ assert.equal(sentence.rate,0.97);
+ assert.equal(typeof sentence.onend,'function');
+ sentence.onend();x.tick();
+ assert.equal(x.spoken[2].text,'If conditions change, this could improve.');
+ assert.equal(x.spoken[2].rate,1.25*0.97);
+ assert.equal(x.run('mediaScene'),0);
+ x.spoken[2].onend();x.tick();x.tick();
+ assert.equal(x.spoken[3].text,'Second chapter');
+});
+test('changing speed while paused keeps the same speech and waits for resume',()=>{
+ const x=setup();
+ x.elements.get('#speech-play').onclick();
+ x.elements.get('#speech-pause').onclick();
+ x.elements.get('#speech-rate').onchange({target:{value:'0.9'}});
+ assert.equal(x.synth.paused,true);
+ assert.equal(x.spoken.length,1);
+ assert.equal(x.elements.get('#speech-play').textContent,'Resume');
+ x.elements.get('#speech-play').onclick();
+ x.spoken[0].onend();x.tick();
+ assert.equal(x.spoken[1].text,'The evidence is limited.');
+ assert.equal(x.spoken[1].rate,0.9*0.97);
 });
 test('keeps all words, numbers and qualifications in bounded passages',()=>{
  const x=setup();const text=('Dr. Smith reported a 3.5% change. The result is uncertain; it may reverse. ').repeat(35);

@@ -217,3 +217,7 @@ Private Site version 12 deployed successfully at 17:56 UTC from hosted source `d
 ## MED-15 — Natural browser narration
 
 [Step record](steps/MED-15.md). Synchronizes the previously deployed natural voice and narration controls from Site source commit `66e6ca2`.
+
+## MED-16 — Narration speed and playback position
+
+[Step record](steps/MED-16.md). Implemented and locally validated on 28 November 2026. Changing speed keeps the current playback position and applies to the next sentence.
