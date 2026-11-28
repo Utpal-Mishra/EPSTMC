@@ -490,3 +490,6 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 - Product / Feature: aligned the shared Listen and Watch playback buttons and grouped the chapter and speed fields beneath them.
 - System / Experiment: the Worker build and 127 website tests passed. Local Chromium verified desktop and mobile layout and chapter selection and reset.
 - Decision: use a shared scoped layout for both browser narration and the captioned storyboard. See [WEB-10](steps/WEB-10.md).
+
+- WEB-10-QA Experiment: measured both modes at desktop and mobile widths. Confirmed one button row and matching control heights, with stacked fields on mobile.
+- WEB-10-REL System: Site version 12 deployed privately. The live URL reached the owner sign-in gate.
