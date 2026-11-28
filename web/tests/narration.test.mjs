@@ -107,3 +107,12 @@ test('chapter completion cannot trigger speech after switching formats',()=>{
  const x=setup();x.elements.get('#speech-play').onclick();x.spoken[0].onend();x.run("stopMedia();mediaMode='read'");
  assert.equal(x.timers.size,0);assert.equal(x.run('mediaPlaying'),false);
 });
+
+test('chapter labels capitalize display words while preserving dates, acronyms and speech',()=>{
+ const x=setup();
+ x.run("mediaData.script.scenes[0].title='2025-04-07 · DOE seeks industry input'");
+ const controls=x.run('speechControls()');
+ assert.match(controls, /<option value="0">2025-04-07 · DOE Seeks Industry Input<\/option>/);
+ x.elements.get('#speech-play').onclick();
+ assert.equal(x.spoken[0].text,'2025-04-07 · DOE seeks industry input');
+});

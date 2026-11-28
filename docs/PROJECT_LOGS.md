@@ -498,3 +498,8 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 - Product / Feature: apply changes to browser narration speed at the next sentence without restarting playback.
 - System / Decision: keep browser speech and its playback queue intact on speed changes. Use individual sentences so the new speed takes effect promptly.
 - Experiment: regression checks cover active and paused narration. See [MED-16](steps/MED-16.md).
+
+## WEB-11 — Chapter label capitalization
+
+- Product / Feature: capitalize chapter titles in Listen and Watch. Display dates and acronyms as entered.
+- Experiment: verified capitalization in rendered options and original text in spoken headings. See [WEB-11](steps/WEB-11.md).
