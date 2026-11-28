@@ -213,3 +213,7 @@ Local Chromium verified matching 44 px controls in Listen and Watch at desktop a
 ## WEB-10-REL — private Site release, 28 November 2026
 
 Private Site version 12 deployed successfully at 17:56 UTC from hosted source `db2708cda3eaf9d44cdbbcacf0eccfcff47d5c6f`. The live URL reached the owner sign-in gate. Layout and control interaction were verified in local preview. See [WEB-10](steps/WEB-10.md) for rollback.
+
+## MED-15 — Natural browser narration
+
+[Step record](steps/MED-15.md). Synchronizes the previously deployed natural voice and narration controls from Site source commit `66e6ca2`.
