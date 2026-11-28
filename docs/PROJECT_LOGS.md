@@ -503,3 +503,9 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 
 - Product / Feature: capitalize chapter titles in Listen and Watch. Display dates and acronyms as entered.
 - Experiment: verified capitalization in rendered options and original text in spoken headings. See [WEB-11](steps/WEB-11.md).
+
+## MED-17 — Animated case study
+
+- Product / Feature: Watch uses a narrated motion-graphics study with policy, project and oversight shown separately.
+- Data & Integration: attach the private preview only when the story ID and script hash match the rendered evidence. Existing approved video remains available for other stories.
+- Experiment: Chrome playback and caption availability verified. Private byte-range delivery and story-version isolation covered in tests. See [MED-17](steps/MED-17.md).

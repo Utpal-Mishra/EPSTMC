@@ -90,3 +90,25 @@ test('video status is scoped to story and same-origin editor access',async()=>{
  assert.equal((await mf.dispatchFetch(origin+'/api/media/video/refresh',{method:'POST',headers:{Authorization:'Bearer fixture-service','Content-Type':'application/json'},body:JSON.stringify({id:j.id})})).status,401);
  assert.equal(videoPosts,1);
 });
+
+test('animated study serves a private, seekable MP4 with captions for matching evidence',async()=>{
+ const {study_animation:animation}=await ok('/api/media');
+ assert.ok(animation?.poster);
+ assert.equal((await mf.dispatchFetch(origin+animation.url)).status,401);
+ const clip=await request(animation.url,undefined,{Range:'bytes=0-31'});
+ assert.equal(clip.status,206);
+ assert.equal(clip.headers.get('content-type'),'video/mp4');
+ assert.match(clip.headers.get('content-range'),/^bytes 0-31\//);
+ assert.equal(new TextDecoder().decode((await clip.arrayBuffer()).slice(4,8)),'ftyp');
+ const tail=await request(animation.url,undefined,{Range:'bytes=-64'});
+ assert.equal(tail.status,206);
+ assert.equal((await tail.arrayBuffer()).byteLength,64);
+ assert.equal((await request(animation.url,undefined,{Range:'bytes=99-0'})).status,416);
+ assert.match(await (await request(animation.captions)).text(),/^WEBVTT/);
+ assert.equal((await request(animation.poster)).headers.get('content-type'),'image/jpeg');
+ const payload=structuredClone(seed);
+ payload.summary='Synthetic revision removes the original evidence summary.';
+ await ok('/api/draft',{payload,expected_version:1,note:'Check animation revision binding'});
+ assert.equal((await ok('/api/media')).study_animation,null);
+ assert.equal((await request(animation.url)).status,404);
+});

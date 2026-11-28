@@ -241,3 +241,7 @@ On 28 November 2026, the Worker build and all 142 website tests passed. The focu
 ## WEB-11-REL — Private Site release
 
 Private Site version 15 deployed on 28 November 2026 at 19:50 Dublin time from hosted source `6b7114e576494bc2d012b8019456515192877bf7`.
+
+## MED-17 — Animated case study
+
+Planned 28 November 2026. Acceptance: Watch plays a seekable, content-specific motion graphic for the federal-land AI case study, with captions and a transcript. The video is a private research preview tied to the source snapshot. See [MED-17](steps/MED-17.md).
