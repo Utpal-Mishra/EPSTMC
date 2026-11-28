@@ -221,3 +221,11 @@ Private Site version 12 deployed successfully at 17:56 UTC from hosted source `d
 ## MED-16 — Narration speed and playback position
 
 [Step record](steps/MED-16.md). Implemented and locally validated on 28 November 2026. Changing speed keeps the current playback position and applies to the next sentence.
+
+## MED-16-QA — Narration regression verification
+
+On 28 November 2026, all 14 narration checks and 141 website tests passed in the hosted checkout. The Worker build passed. Narration tests use a simulated speech engine to check ordering, rate changes and pause/resume.
+
+## MED-16-REL — Private Site release
+
+Private Site version 14 deployed on 28 November 2026 at 19:44 Dublin time from hosted source `ba470cb3cfa188dc417e63fa40d4cf3fed5f9141`. Previous private Site version 13 is available for rollback.
