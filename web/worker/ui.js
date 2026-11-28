@@ -19,6 +19,18 @@ export const page=String.raw`<!doctype html><html lang="en"><head><meta charset=
   .timeline-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .timeline-filters button{padding-inline:8px}
 }
+.speech-controls{display:grid;gap:12px;max-inline-size:38rem}
+.speech-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px}
+.speech-settings{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.speech-settings label{display:grid;gap:5px;min-inline-size:0}
+.speech-settings select{inline-size:100%;min-inline-size:0}
+.speech-controls button,.speech-controls select{min-block-size:44px;padding-block:6px}
+@media(max-width:520px){
+  .speech-actions{gap:6px}
+  .speech-actions button{padding-inline:6px}
+  .speech-settings{grid-template-columns:minmax(0,1fr)}
+  #speech-rate{inline-size:auto;justify-self:start}
+}
 ${editorialCSS}</style></head><body><a class="skip" href="#content">Skip to content</a><header><div class="top"><a class="brand" href="#/">EPSTMC</a><nav aria-label="Main"><a href="#/">Evidence Desk</a><a href="#/timeline">Timeline</a><a href="#/review">Editorial Review</a><a href="#/workspace">Workspace</a><a href="#/saved">Saved reading</a><a href="#/settings">Settings</a></nav></div></header><div id="message" role="status" aria-live="polite"></div><main id="content" tabindex="-1"><p>Loading the private workspace…</p></main><footer>Private research workspace. Original sources remain authoritative. Scenarios are conditional; dates and coverage gaps are explicit. <a href="#/help">How it works and privacy</a></footer><script>
 function __name(target,value){try{Object.defineProperty(target,"name",{value,configurable:true});}catch{}return target;}
 /*READER_TOOLS*/
