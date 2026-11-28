@@ -245,3 +245,11 @@ Private Site version 15 deployed on 28 November 2026 at 19:50 Dublin time from h
 ## MED-17 — Animated case study
 
 Planned 28 November 2026. Acceptance: Watch plays a seekable, content-specific motion graphic for the federal-land AI case study, with captions and a transcript. The video is a private research preview tied to the source snapshot. See [MED-17](steps/MED-17.md).
+
+## MED-17-QA — Animated player verification
+
+The local browser played the 88-second MP4 and showed one caption track and a seekable playback range. The Worker build and 143 website tests passed. Tests verified private access, byte ranges, captions and hiding the preview when evidence changes.
+
+## MED-17-REL — Private Site release
+
+Private Site version 16 deployed at 20:00 Dublin time on 28 November 2026 from source `69768ff5dd31ebd96c6e2050c5a654d036badcfa`.
