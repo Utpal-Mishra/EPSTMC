@@ -13,7 +13,7 @@ function harness(hash='#/explore'){
  const sandbox={testGraph:g,window:{history:{pushState(_a,_b,url){location.hash=url;},replaceState(_a,_b,url){location.hash=url;}}},location,URLSearchParams,parseRoute,localStorage:{getItem(){return null;}},document:{documentElement:{dataset:{}},querySelectorAll:()=>[],querySelector:()=>null},$:element,h:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),newsWhen:x=>x||'unknown',syncLocation(){},updateNavigation(){},matchMedia:()=>({matches:false}),setTimeout(fn,delay){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),tell(){}};
  const ctx=vm.createContext(sandbox);vm.runInContext(atlasProgram,ctx);const run=s=>vm.runInContext(s,ctx);run('atlasGraph=testGraph;renderAtlas()');return {run,nodes,location,timers,tick(){const entry=timers.entries().next().value;if(entry){timers.delete(entry[0]);entry[1]();}}};
 }
-test('three scopes render with country/story counts and explicit co-mention labels',()=>{const x=harness();const html=x.nodes.get('#content').innerHTML;for(const text of ['All news','Individual story','News timeline','known unique events','Headline co-mention','Exact country counts'])assert.ok(html.includes(text),text);});
+test('three scopes render with country/story counts and explicit co-mention labels',()=>{const x=harness();const html=x.nodes.get('#content').innerHTML;for(const text of ['All news','Individual story','News timeline','known unique events','Exact country counts'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/Headline co-mention/);x.run("graphGo({country:'CN'})");assert.match(x.nodes.get('#content').innerHTML,/Headline co-mention/);});
 test('shared deep link keeps region/date/category scope when selecting a story',()=>{const x=harness('#/explore?region=United%20States&from=2026-01-01&to=2026-12-01&cats=AI%20Infrastructure%20%26%20Policy');x.run("graphGo({item:'us-ai-federal-land',view:'story'})");const p=new URLSearchParams(x.location.hash.split('?')[1]);assert.equal(p.get('region'),'United States');assert.equal(p.get('from'),'2026-01-01');assert.equal(p.get('cats'),'AI Infrastructure & Policy');assert.match(x.nodes.get('#content').innerHTML,/NNSA–Amentum/);});
 test('empty category selection clears heat/list/relationships rather than resetting to all',()=>{const x=harness('#/explore?cats=');const html=x.nodes.get('#content').innerHTML;assert.match(html,/No matching stories/);assert.match(html,/No evidence-linked geographic relationship/);});
 test('relationship selection reveals explanation, dates and original source evidence',()=>{const x=harness('#/explore?item=us-ai-federal-land&view=story');x.run("graphGo({relation:atlasGraph.relationships.find(r=>r.kind==='negotiations').id})");const html=x.nodes.get('#content').innerHTML;assert.match(html,/not a final lease award/);assert.match(html,/2026-07-20/);assert.match(html,/energy.gov/);assert.match(html,/Research preview/);});
@@ -23,3 +23,20 @@ test('timeline starts at the first event and advances connections with dated evi
 test('pausing timeline and changing category filters cancels pending event changes',()=>{const x=harness('#/explore?view=timeline&item=us-ai-federal-land');x.nodes.get('#graph-play').onclick();assert.equal(x.timers.size,1);x.nodes.get('#graph-play').onclick();assert.equal(x.timers.size,0);x.nodes.get('#graph-play').onclick();x.run("graphGo({cats:''})");assert.equal(x.timers.size,0);assert.equal(x.run('graphPlaying'),false);});
 test('moving to the final event reveals negotiations without changing event dates',()=>{const x=harness('#/explore?view=timeline&item=us-ai-federal-land');x.run("graphGo({event:'us-ai-federal-land:v1:lease-negotiations'})");assert.match(x.nodes.get('#content').innerHTML,/Selected event 4 of 5/);assert.match(x.nodes.get('#content').innerHTML,/NNSA–Amentum/);assert.match(x.nodes.get('#content').innerHTML,/2026-07-20/);});
 test('timeline playback stops at the last event rather than looping or inventing later events',()=>{const x=harness('#/explore?view=timeline&item=us-ai-federal-land');x.nodes.get('#graph-play').onclick();for(let i=0;i<4;i++)x.tick();assert.equal(x.run('graphPlaying'),false);assert.equal(x.timers.size,0);assert.match(x.nodes.get('#content').innerHTML,/Selected event 5 of 5/);});
+
+test('event selection scopes arcs while earlier events still contribute to heat',()=>{
+ const x=harness('#/explore?view=timeline&item=us-ai-federal-land');
+ x.run("graphGo({event:atlasGraph.events.at(-1).id})");
+ assert.match(x.nodes.get('#content').innerHTML,/Selected event 5 of 5/);
+ assert.doesNotMatch(x.nodes.get('#content').innerHTML,/data-graph-relation[^>]+negotiation/);
+});
+
+test('connections expand in batches beyond the initial five',()=>{
+ const x=harness('#/explore?country=US');
+ x.run("atlasGraph.relationships.push(...Array.from({length:35},(_,i)=>({...atlasGraph.relationships[0],id:'fixture-'+i})));renderAtlas()");
+ assert.match(x.nodes.get('#content').innerHTML,/5 of 37 connections/);
+ for(let i=0;i<6;i++)x.nodes.get('#atlas-expand-links').onclick();
+ assert.match(x.nodes.get('#content').innerHTML,/35 of 37 connections/);
+ x.nodes.get('#atlas-expand-links').onclick();
+ assert.match(x.nodes.get('#content').innerHTML,/37 of 37 connections/);
+});
