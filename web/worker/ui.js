@@ -90,7 +90,7 @@ async function loadPage(){if(parseRoute(location.hash).view!=='explore')disposeA
  if(route.view==='saved'){await renderSavedReading();return;}
  if(route.view==='new'){renderNewStory();return;}
  if(route.view==='workspace'){await renderWorkspace();return;}
- if(route.view==='explore'){const [f,n]=await Promise.all([api('/api/feed'),api('/api/news')]);if(token!==loadToken)return;feedItems=f.items;regionalData=n;renderAtlas();return;}
+ if(route.view==='explore'){const [f,n,g]=await Promise.all([api('/api/feed'),api('/api/news'),api('/api/graph/index',{})]);if(token!==loadToken)return;feedItems=f.items;regionalData=n;atlasGraph=g;renderAtlas();return;}
  if(route.view==='feed'){feedFilters=readFeedFilters(location.hash);try{const [f,n]=await Promise.all([api('/api/feed'),api('/api/news')]);if(token!==loadToken)return;feedItems=f.items;feedScope=f.scope;regionalData=n;observePublications(f.items);feedView();queueMicrotask(maybeRefreshRegional);}catch(e){if(e instanceof TypeError||e.status>=500||!navigator.onLine)await loadOfflineRoute(route,token);else throw e;}return;}
  let values;try{values=await Promise.all([api('/api/story'),api('/api/freshness'),api('/api/history').then(x=>x.versions)]);}catch(e){if(e instanceof TypeError||e.status>=500||!navigator.onLine){await loadOfflineRoute(route,token);return;}throw e;}if(token!==loadToken)return;[state,fresh,history]=values;
  selectedStory=content().id;document.querySelector('nav a[href*="timeline"]').href='#/timeline?story='+encodeURIComponent(selectedStory);document.querySelector('nav a[href*="review"]').href='#/review?story='+encodeURIComponent(selectedStory);
