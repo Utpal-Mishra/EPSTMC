@@ -21,3 +21,15 @@ test('research participants retain organisations and people without converting s
 
 test('metadata cannot corrupt country-map keys or detach canonical event identities',()=>{const g=build();g.entities[0].code='__proto__';assert.throws(()=>validateKnowledgeGraph(g));const h=build();h.articles[0].event_ids=[h.events[0].id];assert.throws(()=>validateKnowledgeGraph(h));});
 test('future dated event relationships require a conditional label',()=>{const g=build();const r=g.relationships.find(r=>r.kind==='negotiations'),e=g.events.find(e=>r.event_ids.includes(e.id));e.status='conditional';e.condition='If negotiations advance';assert.throws(()=>validateKnowledgeGraph(g));r.status='conditional';r.condition=e.condition;validateKnowledgeGraph(g);assert.ok(!projectKnowledgeGraph(g,{view:'timeline'}).relations.some(x=>x.id===r.id));});
+
+test('legacy research geography resolves from the exact version-bound negotiation source',()=>{
+ const payload={...seed,title:'Federal AI infrastructure',subtitle:'Research timeline',summary:'Federal land and infrastructure'};
+ delete payload.region;
+ const graphFor=payload=>validateKnowledgeGraph(buildKnowledgeGraph([{payload,version:1,status:'research_preview'}],[],countries,countryMentions));
+ const graph=graphFor(payload);
+ const relationship=graph.relationships.find(r=>r.kind==='negotiations');
+ assert.ok(relationship);
+ assert.ok(graph.events.find(event=>relationship.event_ids.includes(event.id)).entity_ids.includes('country:US'));
+ assert.equal(graph.articles[0].region,'United States');
+ assert.equal(graphFor({...payload,sources:payload.sources.map(source=>({...source,url:'https://example.org'}))}).relationships.length,0);
+});
