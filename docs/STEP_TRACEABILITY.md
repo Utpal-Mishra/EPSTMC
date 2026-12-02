@@ -209,3 +209,9 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | KG-03 | [Event-date playback and related entities](steps/KG-03.md) | Deployed |
 | KG-04 | [Scoped arcs and progressive expansion](steps/KG-04.md) | Deployed |
 | KG-REL | [Private release and checks](steps/KG-REL.md) | Verified |
+
+## Publisher links
+
+| Step | Scope | Record |
+|---|---|---|
+| SRC-01 | Direct publisher links and source inventory audit | [SRC-01](steps/SRC-01.md) |

@@ -59,11 +59,16 @@ def story_page(story, history):
     if latest['version'] != story['version']:
         content += (f'<p class="notice">You are reading an earlier publication. '
                     f'<a href="/stories/{sid}">Read the latest version ({latest["version"]}).</a></p>')
+    source_by_id = {source['id']: source for source in payload['sources']}
     for section, heading in (('facts', 'What happened'), ('history', 'Historical context'),
                              ('scenarios', 'What could happen next')):
         content += f'<section><h2>{heading}</h2>'
         for item in payload[section]:
-            refs = ', '.join(f'<a href="#source-{e(ref)}">{e(ref)}</a>' for ref in item['source_ids'])
+            refs = ', '.join(
+                f'<a href="{e(source_by_id[ref]["url"])}" rel="noopener noreferrer">'
+                f'{e(source_by_id[ref]["title"])}</a>'
+                for ref in dict.fromkeys(item['source_ids'])
+            )
             content += '<div class="item">'
             if section == 'scenarios':
                 content += (f'<p>If {e(item["condition"])}, {e(item["text"])}</p>'
