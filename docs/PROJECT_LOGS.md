@@ -492,3 +492,11 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | Product / Feature | [SRC-01](steps/SRC-01.md) adds direct publisher destinations to news credits and claim-level evidence, including the reader and media. |
 | Data & Integration | The exact article URL is used for a headline credit. Story evidence resolves through the current version's attached source IDs. |
 | Decision | Reachability and editorial review have independent evidence. A working link cannot approve a claim. |
+
+## Regional news coverage
+
+| Step / log | Decision and evidence |
+| --- | --- |
+| GEO-01 / Product and Feature | Country selection defaults to regional coverage. Categories, dates and timeline scope apply to each map level. Hotspots and count rows open the matching stories. |
+| GEO-01 / Data and Integration | Match headline and available publisher summary text against Natural Earth v5.1.2. Admin 1 names and city places share a parent geography. No new feed or migration is required. |
+| GEO-01 / Risk and Assumption | Counts measure matched coverage. Place-name matching is approximate and some articles lack local evidence. The legend reports how many matching records have detail at the selected level. |

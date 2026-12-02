@@ -215,3 +215,9 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Scope | Record |
 |---|---|---|
 | SRC-01 | Direct publisher links and source inventory audit | [SRC-01](steps/SRC-01.md) |
+
+## Geography detail
+
+| Step | Separate record | Status |
+| --- | --- | --- |
+| GEO-01 | [Regional and city news coverage](steps/GEO-01.md) | Implemented |

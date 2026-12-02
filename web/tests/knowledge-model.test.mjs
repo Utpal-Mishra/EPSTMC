@@ -33,3 +33,40 @@ test('legacy research geography resolves from the exact version-bound negotiatio
  assert.equal(graph.articles[0].region,'United States');
  assert.equal(graphFor({...payload,sources:payload.sources.map(source=>({...source,url:'https://example.org'}))}).relationships.length,0);
 });
+
+test('local heat counts distinct reports within the chosen country and category',()=>{
+ const world=[...countries,{id:'GB',name:'United Kingdom',center:[-2,54]},{id:'GE',name:'Georgia',center:[44,42]}];
+ const rows=[
+  ['one','California and San Francisco open AI investment talks','Technology & AI'],
+  ['two','Coastal flooding affects Florida','Climate & Science'],
+  ['three','US announces new rules for AI','Technology & AI'],
+  ['four','New AI model opens in London','Technology & AI'],
+  ['five','Industry awards announced','Technology & AI','London hosts the awards'],
+  ['six','Federal Reserve updates guidance to help us','Economy & Markets'],
+  ['seven','Georgia election result contested','Politics & Policy']
+ ].map(([id,title,category,summary])=>({id,title,category,summary,region:'United States',publisher:'Fixture',url:'https://example.org/'+id,published_at:'2026-11-25T00:00:00Z'}));
+ const g=validateKnowledgeGraph(buildKnowledgeGraph([], [...rows,{...rows[0],id:'duplicate'}],world,countryMentions));
+ const us=projectKnowledgeGraph(g,{},['Technology & AI'],'US');
+ assert.equal(us.stats.heat.level,'region');
+ assert.equal(us.stats.heat.places['region:US-CA'].total,1);
+ assert.equal(us.stats.heat.matched,1);
+ assert.equal(us.stats.heat.withoutPlace,1);
+ assert.deepEqual(us.articles.map(a=>a.id),['duplicate','three']);
+ const cities=projectKnowledgeGraph(g,{geography:'city'},['Technology & AI']);
+ const london=Object.values(cities.stats.heat.places).find(place=>place.name==='London');
+ assert.equal(london.total,2);
+ const scoped=projectKnowledgeGraph(g,{geography:'city',place:london.id},['Technology & AI']);
+ assert.deepEqual(scoped.articles.map(a=>a.id),['four','five']);
+ const countriesOnly=projectKnowledgeGraph(g,{geography:'country'});
+ assert.equal(countriesOnly.stats.byCountry.GE.total,1);
+ assert.equal(countriesOnly.articles.find(a=>a.id==='six').entity_ids.length,0);
+});
+
+test('event heat credits only the local geography attached to a dated event',()=>{
+ const g=build();
+ const before=projectKnowledgeGraph(g,{view:'timeline',metric:'events',event:g.events[0].id},null,'US',seed.id);
+ assert.equal(before.stats.heat.max,0);
+ const through=projectKnowledgeGraph(g,{view:'timeline',metric:'events',event:g.events.find(e=>e.id.endsWith('lease-negotiations')).id},null,'US',seed.id);
+ assert.equal(through.stats.heat.places['location:savannah-river'].total,1);
+ assert.equal(through.stats.heat.withoutPlace,through.visibleEvents.length-1);
+});

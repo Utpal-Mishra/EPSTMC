@@ -1,4 +1,5 @@
 import {must,day,cleanText} from './model.js';
+import {headlinePlaces,placeCountryNames} from './place-geography.js';
 
 export function graphDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;}
 export function graphKey(value){return typeof value==='string'&&value.length>0&&value.length<=1600&&!/[\u0000-\u001f]/.test(value);}
@@ -8,7 +9,7 @@ export function validateKnowledgeGraph(g){
  const limits={entities:1500,articles:1500,events:2000,evidence:3000,relationships:4000};const sets={};
  for(const [key,max] of Object.entries(limits)){must(Array.isArray(g[key])&&g[key].length<=max,'Invalid graph '+key);sets[key]=new Set();for(const x of g[key]){must(x&&graphKey(x.id)&&!sets[key].has(x.id),'Invalid or duplicate '+key+' ID');sets[key].add(x.id);}}
  const refs=(xs,set,label,min=0)=>must(Array.isArray(xs)&&xs.length>=min&&xs.length<=100&&new Set(xs).size===xs.length&&xs.every(x=>set.has(x)),'Invalid '+label);
- for(const x of g.entities){must(['country','location','organisation','person'].includes(x.kind)&&cleanText(x.name),'Invalid entity');if(x.kind==='country')must(typeof x.code==='string'&&/^[A-Z]{2}(?:-[A-Z]{2})?$/.test(x.code),'Invalid country code');if(x.country_id!=null)must(sets.entities.has(x.country_id)&&g.entities.find(e=>e.id===x.country_id)?.kind==='country','Invalid entity country');if(x.center!=null)must(Array.isArray(x.center)&&x.center.length===2&&Number.isFinite(x.center[0])&&Math.abs(x.center[0])<=180&&Number.isFinite(x.center[1])&&Math.abs(x.center[1])<=90&&cleanText(x.precision),'Coordinates require precision');}
+ for(const x of g.entities){must(['country','location','organisation','person'].includes(x.kind)&&cleanText(x.name),'Invalid entity');if(x.kind==='country')must(typeof x.code==='string'&&/^[A-Z]{2}(?:-[A-Z]{2})?$/.test(x.code),'Invalid country code');if(x.country_id!=null)must(sets.entities.has(x.country_id)&&g.entities.find(e=>e.id===x.country_id)?.kind==='country','Invalid entity country');if(x.level!=null)must(x.kind==='location'&&['region','city'].includes(x.level)&&x.country_id&&x.center,'Local geography requires a country and coordinates');if(x.center!=null)must(Array.isArray(x.center)&&x.center.length===2&&Number.isFinite(x.center[0])&&Math.abs(x.center[0])<=180&&Number.isFinite(x.center[1])&&Math.abs(x.center[1])<=90&&cleanText(x.precision),'Coordinates require precision');}
  for(const a of g.articles){must(cleanText(a.title)&&cleanText(a.category)&&cleanText(a.region),'Invalid article metadata');refs(a.entity_ids,sets.entities,'article entities');refs(a.event_ids,sets.events,'article events');for(const id of a.event_ids)must(g.events.find(e=>e.id===id).article_ids.includes(a.id),'Article/event identity mismatch');must(['research','headline'].includes(a.atlasKind),'Invalid article kind');if(a.atlasKind==='headline')must(graphSourceURL(a.url),'Invalid article URL');if(a.published_at!=null)must(Number.isFinite(Date.parse(a.published_at)),'Invalid publication timestamp');if(a.retrieved_at!=null)must(Number.isFinite(Date.parse(a.retrieved_at)),'Invalid retrieval timestamp');}
  for(const e of g.evidence){must(graphSourceURL(e.url)&&cleanText(e.title)&&cleanText(e.publisher),'Invalid evidence');must(sets.articles.has(e.article_id),'Unknown evidence article');if(e.publication_date!=null)must(graphDate(e.publication_date),'Invalid evidence publication date');if(e.retrieved_at!=null)must(Number.isFinite(Date.parse(e.retrieved_at)),'Invalid evidence retrieval time');}
  for(const e of g.events){must(graphDate(e.event_date)&&cleanText(e.title)&&['observed','conditional'].includes(e.status),'Invalid dated event');refs(e.article_ids,sets.articles,'event articles',1);refs(e.entity_ids,sets.entities,'event entities');refs(e.evidence_ids,sets.evidence,'event evidence',1);for(const id of e.evidence_ids)must(e.article_ids.includes(g.evidence.find(x=>x.id===id).article_id),'Event evidence must belong to an event article');if(e.status==='conditional')must(cleanText(e.condition),'Conditional event requires condition');}
@@ -18,17 +19,29 @@ export function validateKnowledgeGraph(g){
 
 export function buildKnowledgeGraph(stories,items,countries,matches){
  const g={schema_version:1,entities:countries.map(c=>({id:'country:'+c.id,kind:'country',code:c.id,name:c.name,center:c.center,precision:'Approximate country anchor; not an event location'})),articles:[],events:[],evidence:[],relationships:[]};
+ const entities=new Map(g.entities.map(entity=>[entity.id,entity]));
  const countryIds=x=>countries.filter(c=>matches(x,c)).map(c=>'country:'+c.id);
+ const entitiesByCountry=new Set(entities.keys());
+ const countryNames=placeCountryNames(g.entities);
  const unique=[...new Map(items.map(x=>[x.url||x.id,x])).values()];
- for(const item of unique){const ids=countryIds(item),a={...item,atlasKind:'headline',category:item.category||'General',region:item.region||'Unspecified',entity_ids:ids,event_ids:[],event_date:null};g.articles.push(a);const evidence={id:'headline:'+a.id,article_id:a.id,title:a.title,publisher:a.publisher||'Publisher',url:a.url,publication_date:a.published_at?.slice(0,10)||null,retrieved_at:a.retrieved_at||null,scope:'Headline only; country extraction is unreviewed'};g.evidence.push(evidence);
- for(let i=0;i<Math.min(ids.length,8);i++)for(let j=i+1;j<Math.min(ids.length,8);j++)g.relationships.push({id:'mention:'+a.id+':'+i+':'+j,from_id:ids[i],to_id:ids[j],kind:'mentioned_together',status:'mention',label:'Mentioned together',explanation:'Both places are named in this headline. No causal relationship or event date has been established.',article_ids:[a.id],evidence_ids:[evidence.id],event_ids:[],event_date:null});}
+ for(const item of unique){
+ const direct=countryIds(item),places=headlinePlaces(item,direct,entitiesByCountry,countryNames);
+ for(const place of places)if(!entities.has(place.id)&&g.entities.length<1400){entities.set(place.id,place);g.entities.push(place);}
+ const georgiaIsState=places.some(place=>place.id==='region:US-GA');
+ const countryMatches=direct.filter(id=>id!=='country:GE'||!georgiaIsState);
+ const headlineCountries=item.summary?new Set(countryIds({...item,summary:undefined})):null;
+ const mentioned=headlineCountries?countryMatches.filter(id=>headlineCountries.has(id)):countryMatches;
+ const ids=[...new Set([...countryMatches,...places.map(place=>place.country_id)])];
+ const placeIds=places.filter(place=>entities.has(place.id)).map(place=>place.id);
+ const a={...item,atlasKind:'headline',category:item.category||'General',region:item.region||'Unspecified',entity_ids:[...ids,...placeIds],event_ids:[],event_date:null};g.articles.push(a);const evidence={id:'headline:'+a.id,article_id:a.id,title:a.title,publisher:a.publisher||'Publisher',url:a.url,publication_date:a.published_at?.slice(0,10)||null,retrieved_at:a.retrieved_at||null,scope:item.summary?'Headline and publisher summary; geographic extraction is unreviewed':'Headline only; geographic extraction is unreviewed'};g.evidence.push(evidence);
+ for(let i=0;i<Math.min(mentioned.length,8);i++)for(let j=i+1;j<Math.min(mentioned.length,8);j++)g.relationships.push({id:'mention:'+a.id+':'+i+':'+j,from_id:mentioned[i],to_id:mentioned[j],kind:'mentioned_together',status:'mention',label:'Mentioned together',explanation:'Both places are named in this headline. No causal relationship or event date has been established.',article_ids:[a.id],evidence_ids:[evidence.id],event_ids:[],event_date:null});}
  for(const story of stories){const c=story.payload,version=story.version||1,ids=countryIds({...c,atlasKind:'research'}),a={id:c.id,title:c.title,summary:c.summary,atlasKind:'research',category:c.category||'Unspecified',region:c.region||'Unspecified',version,status:story.status,coverage_end:c.coverage_end,published_at:story.published_at||null,retrieved_at:c.research_checked_at,entity_ids:ids,event_ids:[]};g.articles.push(a);
  const evidenceMap=new Map();for(const s of c.sources){const id='research:'+c.id+':v'+version+':'+s.id;evidenceMap.set(s.id,id);g.evidence.push({...s,id,article_id:c.id,title:s.title,publisher:s.publisher,scope:'Evidence attached to story version '+version+'; '+(story.status==='published'?'published':'research preview')});}
  for(const e of c.timeline){const participants=[];for(const [entityId,name,kind,pattern] of [['organisation:doe','Department of Energy','organisation',/\bDOE\b|Department of Energy/],['organisation:nnsa','NNSA','organisation',/\bNNSA\b/],['organisation:amentum','Amentum','organisation',/\bAmentum\b/],['organisation:blm','Bureau of Land Management','organisation',/\bBLM\b|Bureau of Land Management/],['person:senator-heinrich','Senator Heinrich','person',/Senator Heinrich/]])if(pattern.test(e.text)){participants.push(entityId);if(!g.entities.some(x=>x.id===entityId))g.entities.push({id:entityId,name,kind,...(ids.includes('country:US')?{country_id:'country:US'}:{})});}a.entity_ids=[...new Set([...a.entity_ids,...participants])];const id=c.id+':v'+version+':'+e.id;a.event_ids.push(id);g.events.push({id,title:e.title,text:e.text,event_date:e.event_date,status:e.kind==='planned'?'conditional':'observed',...(e.kind==='planned'?{condition:'Planned event; occurrence not verified'}:{}),article_ids:[c.id],entity_ids:[...ids,...participants],evidence_ids:e.source_ids.map(s=>evidenceMap.get(s)),story_version:version});
  // Bind this reviewed location to its primary source, including older stories without a region.
  const negotiationSource=c.sources.find(source=>source.id==='nnsa-2026-07-20'&&source.url==='https://www.energy.gov/nnsa/articles/nnsa-selects-amentum-ai-data-center-and-energy-project-savannah-river-site');
  if(c.id==='us-ai-federal-land'&&e.id==='lease-negotiations'&&negotiationSource&&e.source_ids.includes(negotiationSource.id)&&/NNSA selected Amentum/.test(e.text)&&countries.some(country=>country.id==='US')){
- const place='location:savannah-river';if(!g.entities.some(x=>x.id===place))g.entities.push({id:place,kind:'location',name:'Savannah River area',country_id:'country:US',center:[-81.7,33.3],precision:'Approximate area named by the source; not a facility boundary'});
+ const place='location:savannah-river';if(!g.entities.some(x=>x.id===place))g.entities.push({id:place,kind:'location',name:'Savannah River area',level:'region',country_id:'country:US',center:[-81.7,33.3],precision:'Approximate area named by the source; not a facility boundary'});
  for(const [id,name] of [['organisation:nnsa','NNSA'],['organisation:amentum','Amentum']])if(!g.entities.some(x=>x.id===id))g.entities.push({id,kind:'organisation',name,country_id:'country:US'});
  const event=g.events.at(-1);event.entity_ids=[...new Set([...event.entity_ids,'country:US',place,'organisation:nnsa','organisation:amentum'])];a.entity_ids=[...new Set([...a.entity_ids,...event.entity_ids])];if(a.region==='Unspecified')a.region='United States';
  g.relationships.push({id:'research:'+id+':negotiation',from_id:'country:US',to_id:place,kind:'negotiations',status:'source_supported',label:'NNSA–Amentum lease negotiations',explanation:e.text+' The arc links a national agency context to the named site area; it is not a transport route or proof of a completed lease.',article_ids:[c.id],event_ids:[id],event_date:e.event_date,evidence_ids:[evidenceMap.get(negotiationSource.id)],actor_ids:['organisation:nnsa','organisation:amentum']});
@@ -38,25 +51,53 @@ export function buildKnowledgeGraph(stories,items,countries,matches){
  return g;
 }
 
-export function graphFilters(hash){const p=new URLSearchParams(hash.split('?')[1]||'');return {region:p.get('region')||'',from:graphDate(p.get('from'))?p.get('from'):'',to:graphDate(p.get('to'))?p.get('to'):'',view:['all','story','timeline'].includes(p.get('view'))?p.get('view'):'all',metric:p.get('metric')==='events'?'events':'stories',event:p.get('event')||'',relation:p.get('relation')||'',conditional:p.get('conditional')==='yes'};}
+export function graphFilters(hash){const p=new URLSearchParams(hash.split('?')[1]||'');return {region:p.get('region')||'',geography:['country','region','city'].includes(p.get('geography'))?p.get('geography'):'',place:p.get('place')||'',from:graphDate(p.get('from'))?p.get('from'):'',to:graphDate(p.get('to'))?p.get('to'):'',view:['all','story','timeline'].includes(p.get('view'))?p.get('view'):'all',metric:p.get('metric')==='events'?'events':'stories',event:p.get('event')||'',relation:p.get('relation')||'',conditional:p.get('conditional')==='yes'};}
 export function projectKnowledgeGraph(g,filters={},categories=null,country='',article=''){
  const es=new Map(g.entities.map(x=>[x.id,x])),eventMap=new Map(g.events.map(x=>[x.id,x]));
  const inRange=d=>(!filters.from||d>=filters.from)&&(!filters.to||d<=filters.to);
  let articles=g.articles.filter(a=>(!categories||categories.includes(a.category))&&(!filters.region||a.region===filters.region));
- const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||filters.view==='all'||e.article_ids.includes(article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
+ const place=es.get(filters.place);
+ if(place?.level)articles=articles.filter(a=>a.entity_ids.includes(place.id));
+ const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!place?.level||e.entity_ids.includes(place.id))&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||filters.view==='all'||e.article_ids.includes(article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
  const current=events.find(x=>x.id===filters.event)||(filters.view==='timeline'?events[0]:null)||null;
  const datedEvents=new Set(events.filter(e=>!current||e.event_date<=current.event_date).map(e=>e.id));
  articles=articles.filter(a=>{const byCountry=!country||a.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country);const scoped=filters.view!=='story'&&filters.view!=='timeline'||!article||a.id===article;const dated=filters.view==='timeline'||filters.metric==='events'?a.event_ids.some(id=>datedEvents.has(id)):!filters.from&&!filters.to||a.event_ids.some(id=>datedEvents.has(id))||(!a.event_ids.length&&a.published_at&&inRange(a.published_at.slice(0,10)));return byCountry&&scoped&&dated;});
  const ids=new Set(articles.map(x=>x.id));const visibleEvents=events.filter(e=>e.article_ids.some(id=>ids.has(id))&&(!current||e.event_date<=current.event_date));const visibleEventIds=new Set(visibleEvents.map(e=>e.id));
  const relations=g.relationships.filter(r=>r.article_ids.some(id=>ids.has(id))&&(filters.conditional||r.status!=='conditional')&&(!r.event_ids.length?filters.view!=='timeline'&&filters.metric!=='events':r.event_ids.some(id=>visibleEventIds.has(id))));
+ const level=filters.geography||(country?'region':'country');
  const stats={byCountry:{},total:articles.length,mapped:0,unmapped:0,max:0,known_events:visibleEvents.length,unassigned:articles.filter(a=>!a.event_ids.length).length};
- for(const e of g.entities.filter(e=>e.kind==='country'))stats.byCountry[e.code]={id:e.code,name:e.name,center:e.center,total:0,stories:0,events:0,unassigned:0,categories:{}};
- for(const a of articles){const codes=new Set(a.entity_ids.map(id=>es.get(id)).map(e=>e?.kind==='country'?e.code:es.get(e?.country_id)?.code).filter(Boolean));if(codes.size)stats.mapped++;else stats.unmapped++;for(const code of codes){const s=stats.byCountry[code];if(!s)continue;s.stories++;if(!a.event_ids.length)s.unassigned++;s.categories[a.category]=(s.categories[a.category]||0)+1;}}
- for(const event of visibleEvents){const codes=new Set(event.entity_ids.map(id=>es.get(id)).map(e=>e?.kind==='country'?e.code:es.get(e?.country_id)?.code).filter(Boolean));for(const code of codes)if(stats.byCountry[code])stats.byCountry[code].events++;}
- for(const s of Object.values(stats.byCountry))s.total=filters.metric==='events'?s.events:s.stories;stats.max=Math.max(0,...Object.values(stats.byCountry).map(s=>s.total));
+ const heat={level,places:Object.create(null),max:0,matched:0,withoutPlace:0};
+ const counts=(id,name,center,country)=>({id,name,center,country,total:0,stories:0,events:0,unassigned:0,categories:Object.create(null)});
+ for(const e of g.entities){
+  if(e.kind==='country')stats.byCountry[e.code]=counts(e.code,e.name,e.center,e.code);
+  if(e.level===level&&e.center&&(!country||e.country_id==='country:'+country)){
+   heat.places[e.id]=counts(e.id,e.name,e.center,es.get(e.country_id)?.code);
+  }
+ }
+ if(level==='country')heat.places=stats.byCountry;
+ function tally(ids,category,hasEvent){
+  const entities=ids.map(id=>es.get(id)).filter(Boolean);
+  const countries=new Set(entities.map(e=>e.kind==='country'?e.code:e.kind==='location'?es.get(e.country_id)?.code:null).filter(Boolean));
+  const count=(row)=>{
+   if(category===null)row.events++;
+   else{row.stories++;if(!hasEvent)row.unassigned++;row.categories[category]=(row.categories[category]||0)+1;}
+  };
+  for(const code of countries)if(stats.byCountry[code])count(stats.byCountry[code]);
+  const local=level==='country'?[...countries]:ids.filter(id=>Object.hasOwn(heat.places,id));
+  if(level!=='country')for(const id of new Set(local))count(heat.places[id]);
+  if(category!==null){
+   if(countries.size)stats.mapped++;else stats.unmapped++;
+  }
+  if((filters.metric==='events')===(category===null)){
+   if(local.length)heat.matched++;else heat.withoutPlace++;
+  }
+ }
+ for(const a of articles)tally(a.entity_ids,a.category,a.event_ids.length>0);
+ for(const event of visibleEvents)tally(event.entity_ids,null,true);
+ for(const row of new Set([...Object.values(stats.byCountry),...Object.values(heat.places)]))row.total=filters.metric==='events'?row.events:row.stories;
+ stats.max=Math.max(0,...Object.values(stats.byCountry).map(row=>row.total));
+ heat.max=Math.max(0,...Object.values(heat.places).map(row=>row.total));
+ stats.heat=heat;
  return {articles,events,current,visibleEvents,relations,stats};
 }
-export function graphArcPoints(from,to,steps=48){
- const vector=([lon,lat])=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return [Math.cos(a)*Math.cos(b),Math.sin(b),-Math.sin(a)*Math.cos(b)];};const a=vector(from),b=vector(to),dot=Math.max(-1,Math.min(1,a.reduce((s,x,i)=>s+x*b[i],0))),angle=Math.acos(dot),points=[];
- for(let i=0;i<=steps;i++){const t=i/steps;let v;if(angle<1e-5)v=a;else if(Math.PI-angle<1e-4){let n=[-a[1],a[0],0];if(Math.hypot(...n)<.01)n=[0,-a[2],a[1]];const length=Math.hypot(...n);v=a.map((x,j)=>x*Math.cos(Math.PI*t)+n[j]/length*Math.sin(Math.PI*t));}else{const sa=Math.sin((1-t)*angle)/Math.sin(angle),sb=Math.sin(t*angle)/Math.sin(angle);v=a.map((x,j)=>x*sa+b[j]*sb);}const r=1.025+Math.sin(Math.PI*t)*Math.min(.42,.12+angle*.17);points.push(v.map(x=>x*r));}return points;
-}
+export {graphArcPoints} from './globe-model.js';

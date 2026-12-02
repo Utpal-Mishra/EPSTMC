@@ -8,7 +8,7 @@ export function countryMentions(item,country){
  if(Array.isArray(item.countries)&&item.countries.includes(country.id))return true;
  const aliases={US:['United States','US','U.S.','USA','American'],GB:['United Kingdom','UK','U.K.','Britain','British','England','Scotland','Wales'],IE:['Ireland','Irish','Dublin'],IR:['Iran','Iranian'],IL:['Israel','Israeli'],UA:['Ukraine','Ukrainian'],RU:['Russia','Russian'],CN:['China','Chinese'],DE:['Germany','German'],FR:['France','French'],IN:['India','Indian'],CA:['Canada','Canadian'],KR:['South Korea','South Korean'],KP:['North Korea','North Korean'],AE:['United Arab Emirates','UAE']};
  const text=[item.title,item.subtitle,item.summary].filter(Boolean).join(' ');
- return [country.name,...aliases[country.id]||[]].some(name=>{const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(?:^|[^a-z])'+escaped+'(?:$|[^a-z])','i').test(text);});
+ return [country.name,...aliases[country.id]||[]].some(name=>{const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(?:^|[^a-z])'+escaped+'(?:$|[^a-z])',/^[A-Z.]+$/.test(name)?'':'i').test(text);});
 }
 export function atlasSelection(hash,countries){const p=new URLSearchParams(hash.split('?')[1]||'');return {country:countries.find(c=>c.id===p.get('country'))||null,panel:['news','globe','timeline','insights'].includes(p.get('panel'))?p.get('panel'):'globe',item:(p.get('item')||'').slice(0,1000)};}
 export function atlasConnections(items,selected,expanded=false){
