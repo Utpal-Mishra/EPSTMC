@@ -62,10 +62,10 @@ test('country selection defaults to regional heat and place selection filters th
 
 
 test('default globe rotates and story focus and reduced motion start still',()=>{
- assert.match(harness().nodes.get('#content').innerHTML,/Pause rotation/);
- assert.match(harness('#/explore?country=US').nodes.get('#content').innerHTML,/Resume rotation/);
- assert.match(harness('#/explore?view=timeline').nodes.get('#content').innerHTML,/Resume rotation/);
- assert.match(harness('#/explore',true).nodes.get('#content').innerHTML,/Resume rotation/);
+ assert.match(harness().nodes.get('#content').innerHTML,/Pause Globe/);
+ assert.match(harness('#/explore?country=US').nodes.get('#content').innerHTML,/Resume Globe/);
+ assert.match(harness('#/explore?view=timeline').nodes.get('#content').innerHTML,/Resume Globe/);
+ assert.match(harness('#/explore',true).nodes.get('#content').innerHTML,/Resume Globe/);
 });
 
 
