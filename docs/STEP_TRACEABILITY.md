@@ -221,3 +221,4 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Separate record | Status |
 | --- | --- | --- |
 | GEO-01 | [Regional and city news coverage](steps/GEO-01.md) | Implemented |
+| GEO-REL | [Regional news heatmap release](steps/GEO-REL.md) | Private Site version 30 deployed |
