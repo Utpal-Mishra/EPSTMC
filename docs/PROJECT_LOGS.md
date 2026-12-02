@@ -484,3 +484,11 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | Merchant & Fulfilment | Not applicable; no paid activation. |
 | Expansion | Agency response, operational status, coverage and device QA gaps retained. |
 | Decision | Keep owner-only v10 and source; no redeploy or editorial approval. |
+
+## 2 December 2026 — SRC-01 publisher links
+
+| Register | Record |
+|---|---|
+| Product / Feature | [SRC-01](steps/SRC-01.md) adds direct publisher destinations to news credits and claim-level evidence, including the reader and media. |
+| Data & Integration | The exact article URL is used for a headline credit. Story evidence resolves through the current version's attached source IDs. |
+| Decision | Reachability and editorial review have independent evidence. A working link cannot approve a claim. |
