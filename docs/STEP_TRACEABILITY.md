@@ -222,3 +222,10 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | --- | --- | --- |
 | GEO-01 | [Regional and city news coverage](steps/GEO-01.md) | Implemented |
 | GEO-REL | [Regional news heatmap release](steps/GEO-REL.md) | Private Site version 30 deployed |
+
+## Globe clarity and regional news progression
+
+| Step | Separate record | Status | Dependency |
+| --- | --- | --- | --- |
+| GLOBE-01 | [Higher-resolution rotating globe](steps/GLOBE-01.md) | Implemented · build and regression tests passed | GEO-01 |
+| KG-06 | [Regional news progression](steps/KG-06.md) | Implemented · focused tests and preview passed | KG-01–KG-05, GEO-01 |

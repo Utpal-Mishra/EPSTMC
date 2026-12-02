@@ -13,7 +13,7 @@ export function validateKnowledgeGraph(g){
  for(const a of g.articles){must(cleanText(a.title)&&cleanText(a.category)&&cleanText(a.region),'Invalid article metadata');refs(a.entity_ids,sets.entities,'article entities');refs(a.event_ids,sets.events,'article events');for(const id of a.event_ids)must(g.events.find(e=>e.id===id).article_ids.includes(a.id),'Article/event identity mismatch');must(['research','headline'].includes(a.atlasKind),'Invalid article kind');if(a.atlasKind==='headline')must(graphSourceURL(a.url),'Invalid article URL');if(a.published_at!=null)must(Number.isFinite(Date.parse(a.published_at)),'Invalid publication timestamp');if(a.retrieved_at!=null)must(Number.isFinite(Date.parse(a.retrieved_at)),'Invalid retrieval timestamp');}
  for(const e of g.evidence){must(graphSourceURL(e.url)&&cleanText(e.title)&&cleanText(e.publisher),'Invalid evidence');must(sets.articles.has(e.article_id),'Unknown evidence article');if(e.publication_date!=null)must(graphDate(e.publication_date),'Invalid evidence publication date');if(e.retrieved_at!=null)must(Number.isFinite(Date.parse(e.retrieved_at)),'Invalid evidence retrieval time');}
  for(const e of g.events){must(graphDate(e.event_date)&&cleanText(e.title)&&['observed','conditional'].includes(e.status),'Invalid dated event');refs(e.article_ids,sets.articles,'event articles',1);refs(e.entity_ids,sets.entities,'event entities');refs(e.evidence_ids,sets.evidence,'event evidence',1);for(const id of e.evidence_ids)must(e.article_ids.includes(g.evidence.find(x=>x.id===id).article_id),'Event evidence must belong to an event article');if(e.status==='conditional')must(cleanText(e.condition),'Conditional event requires condition');}
- for(const r of g.relationships){must(sets.entities.has(r.from_id)&&sets.entities.has(r.to_id)&&r.from_id!==r.to_id,'Unknown relationship endpoints');must(['mentioned_together','negotiations','trade_restriction','investment','supply_route','documented_consequence','documented_context'].includes(r.kind)&&cleanText(r.label)&&cleanText(r.explanation),'Invalid relationship');refs(r.article_ids,sets.articles,'relationship articles',1);refs(r.evidence_ids,sets.evidence,'relationship evidence',1);refs(r.event_ids,sets.events,'relationship events');if(r.actor_ids)refs(r.actor_ids,sets.entities,'relationship actors');must(['mention','source_supported','conditional'].includes(r.status),'Invalid relationship status');must(r.kind!=='mentioned_together'||r.status==='mention','Co-mentions must be labelled mention');must(r.kind==='mentioned_together'||r.status!=='mention','A mention cannot assert a mechanism');if(r.kind!=='mentioned_together')must(r.event_ids.length>0&&graphDate(r.event_date),'Supported links require dated events');if(r.event_date!=null)must(graphDate(r.event_date),'Invalid relationship date');for(const id of r.event_ids)must(g.events.find(x=>x.id===id).event_date===r.event_date,'Relationship/event date mismatch');for(const id of r.event_ids)must(g.events.find(e=>e.id===id).status!=='conditional'||r.status==='conditional','Future event relationships must be conditional');if(r.status==='conditional')must(cleanText(r.condition),'Conditional link requires condition');for(const id of r.evidence_ids)must(g.evidence.find(x=>x.id===id)&&r.article_ids.includes(g.evidence.find(x=>x.id===id).article_id),'Evidence must belong to a linked article');}
+ for(const r of g.relationships){must(sets.entities.has(r.from_id)&&sets.entities.has(r.to_id)&&r.from_id!==r.to_id,'Unknown relationship endpoints');must(['mentioned_together','negotiations','trade_restriction','investment','supply_route','documented_consequence','documented_context','information_flow'].includes(r.kind)&&cleanText(r.label)&&cleanText(r.explanation),'Invalid relationship');refs(r.article_ids,sets.articles,'relationship articles',1);refs(r.evidence_ids,sets.evidence,'relationship evidence',1);refs(r.event_ids,sets.events,'relationship events');if(r.actor_ids)refs(r.actor_ids,sets.entities,'relationship actors');must(['mention','source_supported','conditional'].includes(r.status),'Invalid relationship status');must(r.kind!=='mentioned_together'||r.status==='mention','Co-mentions must be labelled mention');must(r.kind==='mentioned_together'||r.status!=='mention','A mention cannot assert a mechanism');if(r.kind!=='mentioned_together')must(r.event_ids.length>0&&graphDate(r.event_date),'Supported links require dated events');if(r.event_date!=null)must(graphDate(r.event_date),'Invalid relationship date');for(const id of r.event_ids)must(g.events.find(x=>x.id===id).event_date===r.event_date,'Relationship/event date mismatch');for(const id of r.event_ids)must(g.events.find(e=>e.id===id).status!=='conditional'||r.status==='conditional','Future event relationships must be conditional');if(r.status==='conditional')must(cleanText(r.condition),'Conditional link requires condition');if(r.directed!==undefined)must(typeof r.directed==='boolean'&&(!r.directed||r.status==='source_supported'&&['information_flow','trade_restriction','investment','supply_route','documented_consequence'].includes(r.kind)),'Direction requires a recorded flow or consequence');if(r.kind==='information_flow')must(r.directed===true,'Information flow requires supported direction');for(const id of r.evidence_ids)must(g.evidence.find(x=>x.id===id)&&r.article_ids.includes(g.evidence.find(x=>x.id===id).article_id),'Evidence must belong to a linked article');}
  return g;
 }
 
@@ -51,19 +51,82 @@ export function buildKnowledgeGraph(stories,items,countries,matches){
  return g;
 }
 
-export function graphFilters(hash){const p=new URLSearchParams(hash.split('?')[1]||'');return {region:p.get('region')||'',geography:['country','region','city'].includes(p.get('geography'))?p.get('geography'):'',place:p.get('place')||'',from:graphDate(p.get('from'))?p.get('from'):'',to:graphDate(p.get('to'))?p.get('to'):'',view:['all','story','timeline'].includes(p.get('view'))?p.get('view'):'all',metric:p.get('metric')==='events'?'events':'stories',event:p.get('event')||'',relation:p.get('relation')||'',conditional:p.get('conditional')==='yes'};}
+export function graphFilters(hash){const p=new URLSearchParams(hash.split('?')[1]||'');return {region:p.get('region')||'',geography:['country','region','city'].includes(p.get('geography'))?p.get('geography'):'',place:p.get('place')||'',from:graphDate(p.get('from'))?p.get('from'):'',to:graphDate(p.get('to'))?p.get('to'):'',view:['all','story','timeline','related'].includes(p.get('view'))?p.get('view'):'all',metric:p.get('metric')==='events'||(!p.has('metric')&&p.get('view')==='timeline')?'events':'stories',event:p.get('event')||'',relation:p.get('relation')||'',conditional:p.get('conditional')==='yes'};}
+export function relatedCoverage(focus,articles,entities) {
+ if(!focus)return [];
+ const stop=new Set(['about','after','before','their','there','these','those','with','from','that','this','have','will','says','said','could','would','press','release','news','more','over','into','what','when','which','latest','report','reports','announces','announce']);
+ const terms=title=>new Set((title.toLowerCase().match(/[a-z0-9]{4,}/g)||[]).filter(word=>!stop.has(word)));
+ const focusTerms=terms(focus.title);
+ return articles.flatMap(article=>{
+  if(article.id===focus.id)return [];
+  const event=article.event_ids.some(id=>focus.event_ids.includes(id));
+  const participants=article.entity_ids.filter(id=>focus.entity_ids.includes(id)&&['organisation','person'].includes(entities.get(id)?.kind));
+  const sharedTerms=[...terms(article.title)].filter(word=>focusTerms.has(word));
+  const specificTerms=sharedTerms.filter(word=>![...article.entity_ids,...focus.entity_ids].some(id=>{
+   const entity=entities.get(id);
+   return entity?.center&&terms(entity.name).has(word);
+  }));
+  if(!event&&!participants.length&&(article.category!==focus.category||specificTerms.length<2))return [];
+  const reason=event?'Shared recorded event':participants.length?'Shared participant · '+participants.map(id=>entities.get(id).name).join(', '):'Similar headline terms · '+specificTerms.join(', ');
+  return [{article,reason,score:Number(event)*100+participants.length*10+specificTerms.length}];
+ }).sort((a,b)=>b.score-a.score||(b.article.published_at||'').localeCompare(a.article.published_at||'')||a.article.id.localeCompare(b.article.id));
+}
+
+export function coverageComparisons(focus,related,entities,evidence) {
+ const mappedPlace=article=>{
+  const places=article.entity_ids.map(id=>entities.get(id)).filter(entity=>entity?.center);
+  const local=places.filter(entity=>entity.kind==='location');
+  const cities=local.filter(entity=>entity.level==='city');
+  const best=cities.length?cities:local.length?local:places;
+  const countries=new Set(places.map(entity=>entity.country_id||entity.id));
+  return countries.size===1&&best.length===1?best[0]:null;
+ };
+ const source=focus&&evidence.find(item=>item.article_id===focus.id);
+ if(!source)return [];
+ return related.flatMap(({article,reason})=>{
+  let origin=mappedPlace(focus),destination=mappedPlace(article);
+  if(!origin||!destination){
+   // A two-country report can extend a comparison anchored to its shared country.
+   const left=focus.entity_ids.filter(id=>entities.get(id)?.kind==='country');
+   const right=article.entity_ids.filter(id=>entities.get(id)?.kind==='country');
+   const shared=left.filter(id=>right.includes(id));
+   const added=[...left,...right].filter(id=>!shared.includes(id));
+   if(shared.length===1&&added.length===1){
+    origin=entities.get(shared[0]);
+    destination=entities.get(added[0]);
+   }
+  }
+  const support=evidence.find(item=>item.article_id===article.id);
+  if(!origin||!destination||origin.id===destination.id||!support)return [];
+  return [{id:'coverage:'+article.id,from_id:origin.id,to_id:destination.id,status:'comparison',label:'Related coverage',
+   explanation:reason+'. Geographic associations come from the two reports. This comparison describes coverage similarity.',
+   event_date:null,event_ids:[],article_ids:[focus.id,article.id],evidence_ids:[source.id,support.id]}];
+ });
+}
+
 export function projectKnowledgeGraph(g,filters={},categories=null,country='',article=''){
- const es=new Map(g.entities.map(x=>[x.id,x])),eventMap=new Map(g.events.map(x=>[x.id,x]));
+ const es=new Map(g.entities.map(x=>[x.id,x]));
  const inRange=d=>(!filters.from||d>=filters.from)&&(!filters.to||d<=filters.to);
  let articles=g.articles.filter(a=>(!categories||categories.includes(a.category))&&(!filters.region||a.region===filters.region));
- const place=es.get(filters.place);
+ const relatedView=filters.view==='related'&&!!article;
+ const place=relatedView?null:es.get(filters.place);
+ if(relatedView)country='';
  if(place?.level)articles=articles.filter(a=>a.entity_ids.includes(place.id));
- const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!place?.level||e.entity_ids.includes(place.id))&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||filters.view==='all'||e.article_ids.includes(article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
+ const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!place?.level||e.entity_ids.includes(place.id))&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||!['story','timeline'].includes(filters.view)||e.article_ids.includes(article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
  const current=events.find(x=>x.id===filters.event)||(filters.view==='timeline'?events[0]:null)||null;
- const datedEvents=new Set(events.filter(e=>!current||e.event_date<=current.event_date).map(e=>e.id));
+ const elapsedEvents=current?events.slice(0,events.indexOf(current)+1):events;
+ const datedEvents=new Set(elapsedEvents.map(e=>e.id));
  articles=articles.filter(a=>{const byCountry=!country||a.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country);const scoped=filters.view!=='story'&&filters.view!=='timeline'||!article||a.id===article;const dated=filters.view==='timeline'||filters.metric==='events'?a.event_ids.some(id=>datedEvents.has(id)):!filters.from&&!filters.to||a.event_ids.some(id=>datedEvents.has(id))||(!a.event_ids.length&&a.published_at&&inRange(a.published_at.slice(0,10)));return byCountry&&scoped&&dated;});
- const ids=new Set(articles.map(x=>x.id));const visibleEvents=events.filter(e=>e.article_ids.some(id=>ids.has(id))&&(!current||e.event_date<=current.event_date));const visibleEventIds=new Set(visibleEvents.map(e=>e.id));
+ const focus=articles.find(a=>a.id===article),related=relatedView?relatedCoverage(focus,articles,es):[];
+ if(relatedView)articles=focus?[focus,...related.map(match=>match.article)]:[];
+ const ids=new Set(articles.map(x=>x.id));
+ const visibleEvents=elapsedEvents.filter(e=>e.article_ids.some(id=>ids.has(id)));
+ const visibleEventIds=new Set(visibleEvents.map(e=>e.id));
  const relations=g.relationships.filter(r=>r.article_ids.some(id=>ids.has(id))&&(filters.conditional||r.status!=='conditional')&&(!r.event_ids.length?filters.view!=='timeline'&&filters.metric!=='events':r.event_ids.some(id=>visibleEventIds.has(id))));
+ if(relatedView)relations.push(...coverageComparisons(focus,related,es,g.evidence));
+ const geographicIds=event=>event.entity_ids.filter(id=>es.get(id)?.center);
+ const earlierPlaces=new Set(visibleEvents.filter(e=>e!==current).flatMap(geographicIds));
+ const newPlaces=current?geographicIds(current).filter(id=>!earlierPlaces.has(id)).map(id=>es.get(id)):[];
  const level=filters.geography||(country?'region':'country');
  const stats={byCountry:{},total:articles.length,mapped:0,unmapped:0,max:0,known_events:visibleEvents.length,unassigned:articles.filter(a=>!a.event_ids.length).length};
  const heat={level,places:Object.create(null),max:0,matched:0,withoutPlace:0};
@@ -92,12 +155,17 @@ export function projectKnowledgeGraph(g,filters={},categories=null,country='',ar
    if(local.length)heat.matched++;else heat.withoutPlace++;
   }
  }
- for(const a of articles)tally(a.entity_ids,a.category,a.event_ids.length>0);
+ const reachedByArticle=new Map();
+ if(filters.view==='timeline')for(const event of visibleEvents)for(const id of event.article_ids){
+  if(!reachedByArticle.has(id))reachedByArticle.set(id,new Set());
+  for(const placeId of event.entity_ids)reachedByArticle.get(id).add(placeId);
+ }
+ for(const a of articles)tally(filters.view==='timeline'?[...(reachedByArticle.get(a.id)||[])]:a.entity_ids,a.category,a.event_ids.length>0);
  for(const event of visibleEvents)tally(event.entity_ids,null,true);
  for(const row of new Set([...Object.values(stats.byCountry),...Object.values(heat.places)]))row.total=filters.metric==='events'?row.events:row.stories;
  stats.max=Math.max(0,...Object.values(stats.byCountry).map(row=>row.total));
  heat.max=Math.max(0,...Object.values(heat.places).map(row=>row.total));
  stats.heat=heat;
- return {articles,events,current,visibleEvents,relations,stats};
+ return {articles,events,current,visibleEvents,relations,stats,related,newPlaces};
 }
 export {graphArcPoints} from './globe-model.js';

@@ -42,3 +42,13 @@ export function graphArcPoints(from,to,steps=48){
  const vector=([lon,lat])=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return [Math.cos(a)*Math.cos(b),Math.sin(b),-Math.sin(a)*Math.cos(b)];};const a=vector(from),b=vector(to),dot=Math.max(-1,Math.min(1,a.reduce((s,x,i)=>s+x*b[i],0))),angle=Math.acos(dot),points=[];
  for(let i=0;i<=steps;i++){const t=i/steps;let v;if(angle<1e-5)v=a;else if(Math.PI-angle<1e-4){let n=[-a[1],a[0],0];if(Math.hypot(...n)<.01)n=[0,-a[2],a[1]];const length=Math.hypot(...n);v=a.map((x,j)=>x*Math.cos(Math.PI*t)+n[j]/length*Math.sin(Math.PI*t));}else{const sa=Math.sin((1-t)*angle)/Math.sin(angle),sb=Math.sin(t*angle)/Math.sin(angle);v=a.map((x,j)=>x*sa+b[j]*sb);}const r=1.025+Math.sin(Math.PI*t)*Math.min(.42,.12+angle*.17);points.push(v.map(x=>x*r));}return points;
 }
+
+export function graphArcStyle(arc){
+ const evidence=arc.status==='source_supported';
+ const color=arc.selected?'#fff2b6':evidence?'#e9cb84':arc.status==='comparison'?'#77cfeb':'#b5a5d5';
+ return {color,dashed:!evidence,opacity:arc.earlier ? 0.45 : 0.95};
+}
+
+export function graphArcStatus(status){
+ return {mention:'mentioned together',conditional:'conditional',comparison:'similar coverage',source_supported:'source-supported'}[status];
+}
