@@ -41,3 +41,20 @@ test('connections expand in batches beyond the initial five',()=>{
  x.nodes.get('#atlas-expand-links').onclick();
  assert.match(x.nodes.get('#content').innerHTML,/37 of 37 connections/);
 });
+
+test('country selection defaults to regional heat and place selection filters the visible stories',()=>{
+ const x=harness();
+ x.nodes.get('#atlas-country').onchange({target:{value:'US'}});
+ const regional=x.nodes.get('#content').innerHTML;
+ assert.match(regional,/Regional heat/);
+ assert.match(regional,/Exact region counts/);
+ assert.match(regional,/1 of 2 matching distinct stories have a regional link/);
+ x.run("graphGo({place:'location:savannah-river'})");
+ assert.match(x.nodes.get('#content').innerHTML,/Clear place filter/);
+ assert.doesNotMatch(x.nodes.get('#content').innerHTML,/US and China talks/);
+ x.nodes.get('#graph-clear-place').onclick();
+ assert.match(x.nodes.get('#content').innerHTML,/US and China talks/);
+ x.run("graphGo({geography:'city'})");
+ assert.match(x.nodes.get('#content').innerHTML,/City heat/);
+ assert.match(x.nodes.get('#content').innerHTML,/No matches at this geography level/);
+});

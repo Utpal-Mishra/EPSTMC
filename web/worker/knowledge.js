@@ -11,8 +11,34 @@ export async function readKnowledgeGraph(db){
  const stories=rows.map(x=>({...x,payload:JSON.parse(x.payload),status:x.sequence?'published':'research_preview'}));if(!stories.some(x=>x.id===seed.id))stories.push({payload:seed,version:1,status:'not_saved'});
  const news=await newsData(db);let g=buildKnowledgeGraph(stories,news.items.slice(0,1200),geography,countryMentions);
  const meta=await db.prepare('SELECT revision,payload FROM kg_metadata ORDER BY revision DESC LIMIT 1').first();
- if(meta){const override=JSON.parse(meta.payload),active=new Set(g.articles.map(a=>a.id)),current=new Map(g.articles.map(a=>[a.id,a])),eligible=new Set(override.articles.filter(a=>current.has(a.id)&&(a.atlasKind!=='research'||a.version===current.get(a.id).version)).map(a=>a.id));for(const key of ['entities','articles','events','evidence','relationships']){let extra=override[key];if(key==='articles')extra=extra.filter(a=>eligible.has(a.id));if(key==='events'||key==='relationships')extra=extra.filter(x=>x.article_ids.every(id=>eligible.has(id)));if(key==='evidence')extra=extra.filter(x=>eligible.has(x.article_id));g[key]=[...new Map([...g[key],...extra].map(x=>[x.id,x])).values()];}}
- validateKnowledgeGraph(g);return {...g,metadata_revision:meta?.revision||0,coverage:{headline_country_method:'Unreviewed headline name/alias matching; co-mentions are not mechanisms.',event_method:'Only explicit dated research events or owner-linked metadata; no inferred event IDs for headlines.',source_status:'Selected feeds and version-bound research; publication/retrieval times are separate.',snapshot_id:await hash(g)}};
+ if(meta){
+  const override=JSON.parse(meta.payload);
+  const current=new Map(g.articles.map(article=>[article.id,article]));
+  const eligible=new Set(override.articles.filter(article=>current.has(article.id)&&(article.atlasKind!=='research'||article.version===current.get(article.id).version)).map(article=>article.id));
+  const generated=new Map(g.entities.map(entity=>[entity.id,entity]));
+  const legacyMetadata=!override.entities.some(entity=>entity.level);
+  for(const key of ['entities','articles','events','evidence','relationships']){
+   let extra=override[key];
+   if(key==='entities'&&legacyMetadata)extra=extra.map(entity=>{
+    const level=generated.get(entity.id)?.level;
+    return level&&entity.kind==='location'&&entity.center&&entity.country_id?{...entity,level}:entity;
+   });
+   if(key==='articles')extra=extra.filter(article=>eligible.has(article.id)).map(article=>{
+    if(!legacyMetadata||article.atlasKind!=='headline')return article;
+    const countries=new Set(article.entity_ids.filter(id=>generated.get(id)?.kind==='country'));
+    const local=current.get(article.id).entity_ids.filter(id=>{
+     const place=generated.get(id);
+     return place?.level&&(!countries.size||countries.has(place.country_id));
+    });
+    return {...article,entity_ids:[...new Set([...article.entity_ids,...local])].slice(0,100)};
+   });
+   if(key==='events'||key==='relationships')extra=extra.filter(item=>item.article_ids.every(id=>eligible.has(id)));
+   if(key==='evidence')extra=extra.filter(item=>eligible.has(item.article_id));
+   g[key]=[...new Map([...g[key],...extra].map(item=>[item.id,item])).values()];
+  }
+ }
+
+ validateKnowledgeGraph(g);return {...g,metadata_revision:meta?.revision||0,coverage:{headline_country_method:'Unreviewed headline name or alias matching.',headline_geography_method:'Geography uses unreviewed place-name matches in headlines and available publisher summaries. Linked places can describe context, participants or an event location.',event_method:'Only explicit dated research events or owner-linked metadata; no inferred event IDs for headlines.',source_status:'Selected feeds and version-bound research; publication/retrieval times are separate.',snapshot_id:await hash(g)}};
 }
 export async function persistKnowledgeGraph(db,g){
  const id=g.coverage.snapshot_id;if(await db.prepare('SELECT id FROM kg_snapshots WHERE id=?').bind(id).first())return false;
