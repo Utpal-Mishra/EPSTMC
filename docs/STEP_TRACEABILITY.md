@@ -199,3 +199,13 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Record | Acceptance | Status |
 | --- | --- | --- | --- |
 | D28 | [Release reconciliation and freshness](steps/D28.md) | Existing PR #11 merged after five successful CI jobs; private access and one persisted intake verified. | Operations VERIFIED; documentation CI pending; no new application change |
+
+## Connected news graph · 2 December 2026
+
+| Step | Record | Status |
+| --- | --- | --- |
+| KG-01 | [Graph metadata and storage](steps/KG-01.md) | Deployed |
+| KG-02 | [Globe connections and shared filters](steps/KG-02.md) | Deployed |
+| KG-03 | [Event-date playback and related entities](steps/KG-03.md) | Deployed |
+| KG-04 | [Scoped arcs and progressive expansion](steps/KG-04.md) | Deployed |
+| KG-REL | [Private release and checks](steps/KG-REL.md) | Verified |
