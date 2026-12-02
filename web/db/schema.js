@@ -13,3 +13,12 @@ export const regionalNews=sqliteTable('regional_news',{id:text('id').primaryKey(
 export const regionalSourceStatus=sqliteTable('regional_source_status',{id:text('id').primaryKey(),status:text('status').notNull(),lastAttempt:text('last_attempt'),lastSuccess:text('last_success'),itemCount:integer('item_count').notNull().default(0),error:text('error')});
 export const regionalMarket=sqliteTable('regional_market',{id:text('id').primaryKey(),payload:text('payload').notNull()});
 export const regionalRefresh=sqliteTable('regional_refresh',{id:integer('id').primaryKey(),lastAttempt:text('last_attempt').notNull()});
+
+// Additive graph snapshots preserve original story/publication records.
+export const knowledgeSnapshots=sqliteTable('kg_snapshots',{id:text('id').primaryKey(),createdAt:text('created_at').notNull(),articleCount:integer('article_count').notNull(),relationshipCount:integer('relationship_count').notNull()});
+export const knowledgeMetadata=sqliteTable('kg_metadata',{revision:integer('revision').primaryKey(),payload:text('payload').notNull(),actor:text('actor').notNull(),note:text('note').notNull(),createdAt:text('created_at').notNull()});
+export const knowledgeEntities=sqliteTable('kg_entities',{snapshotId:text('snapshot_id').notNull(),id:text('id').notNull(),kind:text('kind').notNull(),name:text('name').notNull(),payload:text('payload').notNull()},t=>[primaryKey({columns:[t.snapshotId,t.id]})]);
+export const knowledgeArticles=sqliteTable('kg_articles',{snapshotId:text('snapshot_id').notNull(),id:text('id').notNull(),payload:text('payload').notNull()},t=>[primaryKey({columns:[t.snapshotId,t.id]})]);
+export const knowledgeEvents=sqliteTable('kg_events',{snapshotId:text('snapshot_id').notNull(),id:text('id').notNull(),eventDate:text('event_date').notNull(),payload:text('payload').notNull()},t=>[primaryKey({columns:[t.snapshotId,t.id]})]);
+export const knowledgeEvidence=sqliteTable('kg_evidence',{snapshotId:text('snapshot_id').notNull(),id:text('id').notNull(),articleId:text('article_id').notNull(),payload:text('payload').notNull()},t=>[primaryKey({columns:[t.snapshotId,t.id]})]);
+export const knowledgeRelationships=sqliteTable('kg_relationships',{snapshotId:text('snapshot_id').notNull(),id:text('id').notNull(),fromId:text('from_id').notNull(),toId:text('to_id').notNull(),eventDate:text('event_date'),kind:text('kind').notNull(),payload:text('payload').notNull()},t=>[primaryKey({columns:[t.snapshotId,t.id]})]);

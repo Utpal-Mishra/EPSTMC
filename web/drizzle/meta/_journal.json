@@ -43,6 +43,13 @@
       "when": 1795618372583,
       "tag": "0005_demonic_carnage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796236840115,
+      "tag": "0006_silent_dazzler",
+      "breakpoints": true
     }
   ]
 }

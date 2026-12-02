@@ -1,3 +1,4 @@
+import {knowledgeRoute} from './knowledge.js';
 import {newsRoute} from './news.js';
 import {siteAssets} from './site-assets.js';
 import {offlineWorker} from './offline.js';
@@ -48,6 +49,7 @@ if(url.pathname==='/sw.js'){if(!['GET','HEAD'].includes(request.method))return j
 if(!url.pathname.startsWith('/api/')){if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);return new Response(request.method==='HEAD'?null:page,{headers:{'Content-Type':'text/html; charset=utf-8','X-EPSTMC-Shell':'1','Cache-Control':'no-cache','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'self'",'X-Content-Type-Options':'nosniff'}});}if(!env.DB)throw new HttpError(503,'Durable store is not connected');const auth=access(request,env);if(!auth.identity&&!auth.service)throw new HttpError(401,'Sign in to access this private workspace');const db=env.DB;const STORY=url.searchParams.get('story')||seed.id;must(identifier(STORY),'Invalid story ID');
 if(url.pathname==='/api/news'||url.pathname==='/api/news/refresh'){editor(request,auth);return await newsRoute(request,db,env.TEST_FETCH||fetch);}
 if(url.pathname==='/api/workspace'){editor(request,auth);if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);const data=await workspaceData(env);return request.method==='HEAD'?new Response(null,{headers:{'Cache-Control':'no-store'}}):json(data);}
+if(url.pathname==='/api/graph'||url.pathname.startsWith('/api/graph/'))return await knowledgeRoute(request,env,editor(request,auth));
 if(url.pathname.startsWith('/api/media'))return await mediaRoute(request,env,STORY,editor(request,auth));
 if(url.pathname.startsWith('/api/engagement'))return await engagementRoute(request,env,STORY,editor(request,auth));
 
