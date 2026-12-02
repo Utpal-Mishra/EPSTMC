@@ -500,3 +500,11 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | GEO-01 / Product and Feature | Country selection defaults to regional coverage. Categories, dates and timeline scope apply to each map level. Hotspots and count rows open the matching stories. |
 | GEO-01 / Data and Integration | Match headline and available publisher summary text against Natural Earth v5.1.2. Admin 1 names and city places share a parent geography. No new feed or migration is required. |
 | GEO-01 / Risk and Assumption | Counts measure matched coverage. Place-name matching is approximate and some articles lack local evidence. The legend reports how many matching records have detail at the selected level. |
+
+## GLOBE-01 — Globe detail and rotation
+
+| Register | Record |
+| --- | --- |
+| Product / Feature | [GLOBE-01](steps/GLOBE-01.md) sharpens map rendering and adds default rotation and manual control. |
+| System | Screen size, hardware texture support and the software frame rate bound the render cost. |
+| Experiment | The focused globe and Atlas tests and the Worker build passed. |

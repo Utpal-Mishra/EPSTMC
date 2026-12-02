@@ -7,11 +7,11 @@ import {sourceLinkProgram} from '../worker/source-links.js';
 import {parseRoute} from '../worker/reader-tools.js';
 import seed from '../worker/case-study.json' with {type:'json'};
 const countries=[{id:'US',name:'United States',center:[-98,39]},{id:'CN',name:'China',center:[105,35]}];
-function harness(hash='#/explore'){
+function harness(hash='#/explore', reducedMotion=false){
  const nodes=new Map();const element=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',value:'',textContent:''});return nodes.get(id);};
  const timers=new Map();let timer=0;const location={hash};
  const g=buildKnowledgeGraph([{payload:seed,version:1,status:'research_preview'}],[{id:'news-1',title:'US and China talks',url:'https://example.org/article',publisher:'Fixture',region:'Global context',category:'Politics & Policy',published_at:'2026-11-25T10:00:00Z'}],countries,countryMentions);g.coverage={headline_country_method:'Headline only',event_method:'Dated events only'};
- const sandbox={testGraph:g,window:{history:{pushState(_a,_b,url){location.hash=url;},replaceState(_a,_b,url){location.hash=url;}}},location,URL,URLSearchParams,parseRoute,localStorage:{getItem(){return null;}},document:{documentElement:{dataset:{}},querySelectorAll:()=>[],querySelector:()=>null},$:element,h:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),newsWhen:x=>x||'unknown',syncLocation(){},updateNavigation(){},matchMedia:()=>({matches:false}),setTimeout(fn,delay){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),tell(){}};
+ const sandbox={testGraph:g,window:{history:{pushState(_a,_b,url){location.hash=url;},replaceState(_a,_b,url){location.hash=url;}}},location,URL,URLSearchParams,parseRoute,localStorage:{getItem(){return null;}},document:{documentElement:{dataset:{}},querySelectorAll:()=>[],querySelector:()=>null},$:element,h:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),newsWhen:x=>x||'unknown',syncLocation(){},updateNavigation(){},matchMedia:query=>({matches:reducedMotion&&query.includes('prefers-reduced-motion')}),setTimeout(fn,delay){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),tell(){}};
  const ctx=vm.createContext(sandbox);vm.runInContext(sourceLinkProgram+'\n'+atlasProgram,ctx);const run=s=>vm.runInContext(s,ctx);run('atlasGraph=testGraph;renderAtlas()');return {run,nodes,location,timers,tick(){const entry=timers.entries().next().value;if(entry){timers.delete(entry[0]);entry[1]();}}};
 }
 test('three scopes render with country/story counts and explicit co-mention labels',()=>{const x=harness();const html=x.nodes.get('#content').innerHTML;for(const text of ['All news','Individual story','News timeline','known unique events','Exact country counts'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/Headline co-mention/);x.run("graphGo({country:'CN'})");assert.match(x.nodes.get('#content').innerHTML,/Headline co-mention/);});
@@ -57,4 +57,12 @@ test('country selection defaults to regional heat and place selection filters th
  x.run("graphGo({geography:'city'})");
  assert.match(x.nodes.get('#content').innerHTML,/City heat/);
  assert.match(x.nodes.get('#content').innerHTML,/No matches at this geography level/);
+});
+
+
+test('default globe rotates and story focus and reduced motion start still',()=>{
+ assert.match(harness().nodes.get('#content').innerHTML,/Pause rotation/);
+ assert.match(harness('#/explore?country=US').nodes.get('#content').innerHTML,/Resume rotation/);
+ assert.match(harness('#/explore?view=timeline').nodes.get('#content').innerHTML,/Resume rotation/);
+ assert.match(harness('#/explore',true).nodes.get('#content').innerHTML,/Resume rotation/);
 });
