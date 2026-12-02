@@ -508,3 +508,13 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | Product / Feature | [GLOBE-01](steps/GLOBE-01.md) sharpens map rendering and adds default rotation and manual control. |
 | System | Screen size, hardware texture support and the software frame rate bound the render cost. |
 | Experiment | The focused globe and Atlas tests and the Worker build passed. |
+
+## KG-06 — Regional news progression
+
+| Register | Record |
+| --- | --- |
+| Product / Feature | [KG-06](steps/KG-06.md) adds related coverage comparisons, cumulative timeline arcs and markers for newly linked places. |
+| Data & Integration | A dated event controls when its geography reaches the timeline. Comparison arcs are derived from matched reports and link to both source records. |
+| External Evidence | The browser preview showed the source-linked Savannah River event and the China–Pakistan comparison from the existing feed. |
+| Risk & Assumption | Matching coverage is a browsing cue. Direction requires an explicitly recorded evidence-linked mechanism. |
+| Decision | Keep the current graph metadata schema and event and editorial records. |

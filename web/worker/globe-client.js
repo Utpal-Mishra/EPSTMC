@@ -1,8 +1,8 @@
 import {softwareGlobe} from './globe-software.js';
-import {Scene,PerspectiveCamera,WebGLRenderer,CanvasTexture,SRGBColorSpace,Mesh,MeshPhongMaterial,MeshBasicMaterial,SphereGeometry,AmbientLight,DirectionalLight,ShaderMaterial,BackSide,Raycaster,Vector2,Vector3,BufferGeometry,Line,LineBasicMaterial,LineDashedMaterial} from 'three';
+import {Scene,PerspectiveCamera,WebGLRenderer,CanvasTexture,SRGBColorSpace,Mesh,MeshPhongMaterial,MeshBasicMaterial,ConeGeometry,SphereGeometry,AmbientLight,DirectionalLight,ShaderMaterial,BackSide,Raycaster,Vector2,Vector3,BufferGeometry,Line,LineBasicMaterial,LineDashedMaterial} from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import boundaries from './atlas-boundaries.json';
-import {heatColor,categoryColor,globeVector,globeHeatRows,globeCategoryMarkers,globeMapHit,graphArcPoints} from './globe-model.js';
+import {heatColor,categoryColor,globeVector,globeHeatRows,globeCategoryMarkers,globeMapHit,graphArcPoints,graphArcStyle,graphArcStatus} from './globe-model.js';
 
 const WIDTH=2048,HEIGHT=1024;
 function ringPath(ctx,ring,shift){let last=null;ring.forEach(([lon,lat],i)=>{let x=lon+shift;if(last!==null){while(x-last>180)x-=360;while(x-last< -180)x+=360;}last=x;const px=(x+180)/360*WIDTH,py=(90-lat)/180*HEIGHT;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);});ctx.closePath();}
@@ -61,13 +61,49 @@ function mount(container,options){
   markers.push(marker);
   scene.add(marker);
  }
- const arcMeshes=[],arcLabels=[];
- for(const arc of options.arcs||[]){const points=graphArcPoints(arc.from,arc.to).map(p=>new Vector3(...p)),geometry=new BufferGeometry().setFromPoints(points),material=arc.status==='mention'||arc.status==='conditional'?new LineDashedMaterial({color:arc.selected?'#fff2b6':'#b5a5d5',dashSize:.035,gapSize:.025,transparent:true,opacity:.9}):new LineBasicMaterial({color:arc.selected?'#fff2b6':'#e9cb84',transparent:true,opacity:.95});const line=new Line(geometry,material);line.computeLineDistances();line.userData={relationship:arc.id,label:arc.label,status:arc.status};scene.add(line);arcMeshes.push(line);const label=document.createElement('button');label.className='globe-arc-label';label.textContent=arc.label;label.title=arc.label;label.setAttribute('aria-label','Connection: '+arc.label);label.addEventListener('pointerdown',e=>e.stopPropagation());label.onclick=()=>options.onRelationship?.(arc.id);container.append(label);arcLabels.push({element:label,point:points[Math.floor(points.length/2)]});}
+ const arcMeshes=[],arcLabels=[],accents=[];
+ for(const place of options.highlights||[]){
+  const marker=new Mesh(markerGeo,new MeshBasicMaterial({color:'#fff0aa',wireframe:true}));
+  marker.scale.setScalar(.037);
+  marker.position.fromArray(globeVector(...place.center,1.025));
+  scene.add(marker);
+  accents.push(marker);
+ }
+ for(const arc of options.arcs||[]){
+  const points=graphArcPoints(arc.from,arc.to).map(point=>new Vector3(...point));
+  const geometry=new BufferGeometry().setFromPoints(points);
+  const {color,opacity,dashed}=graphArcStyle(arc);
+  const style={color,transparent:true,opacity};
+  const material=dashed?new LineDashedMaterial({...style,dashSize:.035,gapSize:.025}):new LineBasicMaterial(style);
+  const line=new Line(geometry,material);
+  line.computeLineDistances();
+  line.userData={relationship:arc.id,label:arc.label,status:arc.status};
+  scene.add(line);
+  arcMeshes.push(line);
+  if(arc.directed){
+   const tipIndex=Math.floor(points.length*.76),tip=points[tipIndex];
+   const arrow=new Mesh(new ConeGeometry(.019,.056,12),new MeshBasicMaterial(style));
+   arrow.position.copy(tip);
+   arrow.quaternion.setFromUnitVectors(new Vector3(0,1,0),tip.clone().sub(points[tipIndex-1]).normalize());
+   scene.add(arrow);
+   accents.push(arrow);
+  }
+  if(arc.earlier)continue;
+  const label=document.createElement('button');
+  label.className='globe-arc-label';
+  label.textContent=arc.label;
+  label.title=arc.label;
+  label.setAttribute('aria-label','Connection: '+arc.label);
+  label.addEventListener('pointerdown',event=>event.stopPropagation());
+  label.onclick=()=>options.onRelationship?.(arc.id);
+  container.append(label);
+  arcLabels.push({element:label,point:points[Math.floor(points.length/2)]});
+ }
  const raycaster=new Raycaster(),pointer=new Vector2();raycaster.params.Line.threshold=.025;let disposed=false,frame=null,down=null,lastHover='',dirty=true,interacting=false,hasDragged=false,rotating=options.rotate,lastFrame=0;
  function resize(){if(disposed)return;const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(3,Math.max(1.5,devicePixelRatio||1),2500/Math.max(w,h)));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;}
  const observer=new ResizeObserver(resize);observer.observe(container);resize();
  function findAt(event){const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const land=raycaster.intersectObject(earth)[0];const connection=raycaster.intersectObjects(arcMeshes).find(x=>!land||x.distance<land.distance+.015);if(connection)return connection.object.userData;if(!land)return null;const dot=raycaster.intersectObjects(markers).find(x=>x.distance<=land.distance+.035);if(dot)return dot.object.userData;const u=land.uv,x=Math.max(0,Math.min(WIDTH-1,Math.floor(u.x*WIDTH))),y=Math.max(0,Math.min(HEIGHT-1,Math.floor((1-u.y)*HEIGHT)));return globeMapHit(maps,x,y);}
- function hover(e){if(down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)hasDragged=true;tooltip.hidden=true;return;}const hit=findAt(e);if(!hit){tooltip.hidden=true;return;}if(hit.relationship){tooltip.textContent=hit.label+' · '+(hit.status==='mention'?'mentioned together; not causal':hit.status==='conditional'?'conditional':'source-supported');tooltip.hidden=false;const rect=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-rect.left+14,rect.width-240))+'px';tooltip.style.top=Math.max(8,e.clientY-rect.top+14)+'px';lastHover='';return;}const c=hit.place?options.stats.heat.places[hit.place]:options.stats.byCountry[hit.country];if(!c){tooltip.hidden=true;return;}const key=(hit.place||hit.country)+'|'+(hit.category||'');if(key!==lastHover){tooltip.replaceChildren();const title=document.createElement('strong');title.textContent=c.name;const count=document.createElement('span');count.textContent=(c.stories??c.total)+' stories · '+(c.events??0)+' known events'+(hit.category?' · '+hit.category+': '+hit.count:'');tooltip.append(title,count);lastHover=key;}tooltip.hidden=false;const r=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-r.left+14,r.width-240))+'px';tooltip.style.top=Math.max(8,Math.min(e.clientY-r.top+14,r.height-85))+'px';}
+ function hover(e){if(down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)hasDragged=true;tooltip.hidden=true;return;}const hit=findAt(e);if(!hit){tooltip.hidden=true;return;}if(hit.relationship){tooltip.textContent=hit.label+' · '+graphArcStatus(hit.status);tooltip.hidden=false;const rect=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-rect.left+14,rect.width-240))+'px';tooltip.style.top=Math.max(8,e.clientY-rect.top+14)+'px';lastHover='';return;}const c=hit.place?options.stats.heat.places[hit.place]:options.stats.byCountry[hit.country];if(!c){tooltip.hidden=true;return;}const key=(hit.place||hit.country)+'|'+(hit.category||'');if(key!==lastHover){tooltip.replaceChildren();const title=document.createElement('strong');title.textContent=c.name;const count=document.createElement('span');count.textContent=(c.stories??c.total)+' stories · '+(c.events??0)+' known events'+(hit.category?' · '+hit.category+': '+hit.count:'');tooltip.append(title,count);lastHover=key;}tooltip.hidden=false;const r=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-r.left+14,r.width-240))+'px';tooltip.style.top=Math.max(8,Math.min(e.clientY-r.top+14,r.height-85))+'px';}
  function start(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};hasDragged=false;tooltip.hidden=true;}
  function end(e){if(!down||down.id!==e.pointerId)return;const click=!hasDragged&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<=6;down=null;if(click){const found=findAt(e);if(found?.relationship)options.onRelationship?.(found.relationship);else if(found?.place)options.onPlace?.(found.place);else if(found&&found.country!==options.selected)options.onSelect(found.country);}}
  function cancel(){down=null;hasDragged=false;tooltip.hidden=true;}
@@ -82,6 +118,6 @@ function mount(container,options){
  if(!container.isConnected||document.hidden||!container.clientHeight)return;
  controls.autoRotate=rotating&&!interacting&&!container.matches(':hover, :focus-within');
  controls.update(seconds);if(dirty||interacting){renderer.render(scene,camera);for(const item of arcLabels){const p=item.point.clone().project(camera),visible=item.point.dot(camera.position)>1.01&&Math.abs(p.x)<1&&Math.abs(p.y)<1;item.element.hidden=!visible;if(visible){item.element.style.left=(p.x*.5+.5)*container.clientWidth+'px';item.element.style.top=(-p.y*.5+.5)*container.clientHeight+'px';}}dirty=false;}}animate();
- return {setRotation(active){rotating=active;},getPose(){return {position:camera.position.toArray()};},reset(){camera.position.fromArray(globeVector(...(options.center||[-20,20]),options.selected?2.1:3.1));controls.update();dirty=true;},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();map.dispose();sphereGeo.dispose();earth.material.dispose();atmosphere.geometry.dispose();atmosphereMaterial.dispose();markerGeo.dispose();for(const m of materials.values())m.dispose();for(const line of arcMeshes){line.geometry.dispose();line.material.dispose();}renderer.dispose();document.removeEventListener('visibilitychange',visibility);container.replaceChildren();}};
+ return {setRotation(active){rotating=active;},getPose(){return {position:camera.position.toArray()};},reset(){camera.position.fromArray(globeVector(...(options.center||[-20,20]),options.selected?2.1:3.1));controls.update();dirty=true;},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();map.dispose();sphereGeo.dispose();earth.material.dispose();atmosphere.geometry.dispose();atmosphereMaterial.dispose();markerGeo.dispose();for(const m of materials.values())m.dispose();for(const line of arcMeshes){line.geometry.dispose();line.material.dispose();}for(const mesh of accents){if(mesh.geometry!==markerGeo)mesh.geometry.dispose();mesh.material.dispose();}renderer.dispose();document.removeEventListener('visibilitychange',visibility);container.replaceChildren();}};
 }
 window.EPSTMCGlobe={mount};

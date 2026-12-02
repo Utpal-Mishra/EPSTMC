@@ -1,4 +1,4 @@
-import {globeVector,globeBasis,sphereSurface,categoryColor,globeCategoryMarkers,globeMapHit,graphArcPoints} from './globe-model.js';
+import {globeVector,globeBasis,sphereSurface,categoryColor,globeCategoryMarkers,globeMapHit,graphArcPoints,graphArcStyle,graphArcStatus} from './globe-model.js';
 // Perspective ray/sphere intersection and texture mapping use the same 3D coordinates as WebGL.
 export function softwareGlobe(container,options,maps){
  const canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('role','application');canvas.setAttribute('aria-label','3D news globe. Drag to rotate; scroll or pinch to zoom. Arrow keys rotate; plus and minus zoom. Click a country or use the country menu.');canvas.dataset.renderer='software-3d';container.append(canvas);const ctx=canvas.getContext('2d'),texture=maps.visual.getContext('2d').getImageData(0,0,2048,1024).data;
@@ -8,7 +8,53 @@ export function softwareGlobe(container,options,maps){
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  function render(){frame=0;if(disposed||!container.isConnected||!container.clientWidth||!container.clientHeight)return;const w=canvas.width,h=canvas.height,basis=globeBasis(position),image=ctx.createImageData(w,h),pixels=image.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const surface=sphereSurface(x+.5,y+.5,w,h,basis);if(!surface)continue;const lon=Math.atan2(-surface[2],surface[0]),lat=Math.asin(Math.max(-1,Math.min(1,surface[1]))),tx=Math.min(2047,Math.max(0,Math.floor((lon/(Math.PI*2)+.5)*2048))),ty=Math.min(1023,Math.max(0,Math.floor((.5-lat/Math.PI)*1024))),at=(ty*2048+tx)*4,to=(y*w+x)*4,light=.66+.34*Math.max(0,dot(surface,basis.n));pixels[to]=texture[at]*light;pixels[to+1]=texture[at+1]*light;pixels[to+2]=texture[at+2]*light;pixels[to+3]=255;}
- ctx.putImageData(image,0,0);const focal=h/(2*Math.tan(21*Math.PI/180));arcHits=[];for(const arc of arcs){ctx.beginPath();let started=false;const visible=[];for(const p of arc.points){const normal=p.map(v=>v/Math.hypot(...p));if(dot(normal,basis.n)<=1/basis.distance){started=false;continue;}const rel=p.map((v,i)=>v-position[i]),depth=-dot(rel,basis.n),x=w/2+dot(rel,basis.right)*focal/depth,y=h/2-dot(rel,basis.up)*focal/depth;if(started)ctx.lineTo(x,y);else ctx.moveTo(x,y);started=true;visible.push({x,y});arcHits.push({relationship:arc.id,label:arc.label,status:arc.status,x,y});}ctx.strokeStyle=arc.selected?'#fff2b6':arc.status==='mention'?'#b5a5d5':'#e9cb84';ctx.lineWidth=arc.selected?2.8:1.7;ctx.setLineDash(arc.status==='mention'||arc.status==='conditional'?[5,4]:[]);ctx.stroke();ctx.setLineDash([]);if(visible.length>8){const middle=visible[Math.floor(visible.length/2)];ctx.font='14px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#10201f';ctx.strokeText(arc.label.slice(0,38),middle.x,middle.y-10);ctx.fillStyle='#f2e4be';ctx.fillText(arc.label.slice(0,38),middle.x,middle.y-10);}}
+ ctx.putImageData(image,0,0);
+ const focal=h/(2*Math.tan(21*Math.PI/180));
+ const project=point=>{
+  const normal=point.map(value=>value/Math.hypot(...point));
+  if(dot(normal,basis.n)<=1/basis.distance)return null;
+  const rel=point.map((value,i)=>value-position[i]),depth=-dot(rel,basis.n);
+  return {x:w/2+dot(rel,basis.right)*focal/depth,y:h/2-dot(rel,basis.up)*focal/depth};
+ };
+ arcHits=[];
+ for(const arc of arcs){
+  const projected=arc.points.map(project),visible=projected.filter(Boolean),style=graphArcStyle(arc);
+  ctx.beginPath();
+  for(const [i,p] of projected.entries()){
+   if(!p)continue;
+   if(projected[i-1])ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+   arcHits.push({...p,relationship:arc.id,label:arc.label,status:arc.status});
+  }
+  ctx.strokeStyle=style.color;
+  ctx.fillStyle=style.color;
+  ctx.globalAlpha=style.opacity;
+  ctx.lineWidth=arc.selected?2.8:1.7;
+  ctx.setLineDash(style.dashed?[5,4]:[]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if(arc.directed){
+   const i=Math.floor(projected.length*.76),tip=projected[i],tail=projected[i-1];
+   if(tip&&tail){
+    const angle=Math.atan2(tip.y-tail.y,tip.x-tail.x);
+    ctx.beginPath();
+    ctx.moveTo(tip.x,tip.y);
+    for(const side of [-.5,.5])ctx.lineTo(tip.x-10*Math.cos(angle+side),tip.y-10*Math.sin(angle+side));
+    ctx.fill();
+   }
+  }
+  ctx.globalAlpha=1;
+  if(!arc.earlier&&visible.length>8){
+   const middle=visible[Math.floor(visible.length/2)];
+   ctx.font='14px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#10201f';
+   ctx.strokeText(arc.label.slice(0,38),middle.x,middle.y-10);ctx.fillStyle='#f2e4be';ctx.fillText(arc.label.slice(0,38),middle.x,middle.y-10);
+  }
+ }
+ for(const place of options.highlights||[]){
+  const point=project(globeVector(...place.center,1.025));
+  if(!point)continue;
+  ctx.beginPath();ctx.arc(point.x,point.y,7,0,Math.PI*2);
+  ctx.lineWidth=2;ctx.strokeStyle='#fff0aa';ctx.stroke();
+ }
  markerHits=[];for(const m of markers){const p=m.point,normal=p.map(v=>v/1.019);if(dot(normal,basis.n)<=1/basis.distance+.01)continue;const rel=p.map((v,i)=>v-position[i]),depth=-dot(rel,basis.n),sx=w/2+dot(rel,basis.right)*focal/depth,sy=h/2-dot(rel,basis.up)*focal/depth;markerHits.push({...m,x:sx,y:sy,depth,radius:(.011+Math.min(.013,Math.log1p(m.count)*.003))*focal/depth});}markerHits.sort((a,b)=>b.depth-a.depth);for(const m of markerHits){ctx.beginPath();ctx.arc(m.x,m.y,Math.max(2.3,m.radius),0,Math.PI*2);ctx.fillStyle=categoryColor(m.category);ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=4;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#081c1c';ctx.lineWidth=.8;ctx.stroke();}}
  function requestRender(){if(!frame&&!disposed)frame=requestAnimationFrame(render);}
  function resize(){const width=container.clientWidth,height=container.clientHeight;if(!width||!height)return;const scale=Math.min(1.5,768/Math.max(width,height));canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);requestRender();}
@@ -17,7 +63,7 @@ export function softwareGlobe(container,options,maps){
  function orient(dx,dy,zoom=1){const d=Math.hypot(...position),lon=Math.atan2(-position[2],position[0])*180/Math.PI,lat=Math.asin(position[1]/d)*180/Math.PI;position=globeVector(lon+dx,Math.max(-85,Math.min(85,lat+dy)),Math.max(1.65,Math.min(5,d*zoom)));requestRender();}
  function begin(e){canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){down={id:e.pointerId,x:e.clientX,y:e.clientY};dragged=false;hadMulti=false;}else{hadMulti=true;const [a,b]=[...pointers.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);}tooltip.hidden=true;options.onInteraction?.(true);}
  function move(e){if(pointers.has(e.pointerId)){const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>1){const [a,b]=[...pointers.values()],next=Math.hypot(a.x-b.x,a.y-b.y);if(next>1&&pinch>1)orient(0,0,pinch/next);pinch=next;}else{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)dragged=true;if(dragged)orient(-(e.clientX-old.x)*.4,(e.clientY-old.y)*.4);}return;}
- const found=at(e);if(found?.relationship){tooltip.textContent=found.label+' · '+(found.status==='mention'?'mentioned together; not causal':found.status==='conditional'?'conditional':'source-supported');tooltip.hidden=false;const rect=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-rect.left+14,rect.width-240))+'px';tooltip.style.top=Math.max(8,e.clientY-rect.top+14)+'px';return;}const c=found?.place?options.stats.heat.places[found.place]:options.stats.byCountry[found?.country];if(!c){tooltip.hidden=true;return;}tooltip.replaceChildren();const title=document.createElement('strong'),count=document.createElement('span');title.textContent=c.name;count.textContent=(c.stories??c.total)+' stories · '+(c.events??0)+' known events'+(found.category?' · '+found.category+': '+found.count:'');tooltip.append(title,count);tooltip.hidden=false;const r=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-r.left+14,r.width-240))+'px';tooltip.style.top=Math.max(8,Math.min(e.clientY-r.top+14,r.height-85))+'px';}
+ const found=at(e);if(found?.relationship){tooltip.textContent=found.label+' · '+graphArcStatus(found.status);tooltip.hidden=false;const rect=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-rect.left+14,rect.width-240))+'px';tooltip.style.top=Math.max(8,e.clientY-rect.top+14)+'px';return;}const c=found?.place?options.stats.heat.places[found.place]:options.stats.byCountry[found?.country];if(!c){tooltip.hidden=true;return;}tooltip.replaceChildren();const title=document.createElement('strong'),count=document.createElement('span');title.textContent=c.name;count.textContent=(c.stories??c.total)+' stories · '+(c.events??0)+' known events'+(found.category?' · '+found.category+': '+found.count:'');tooltip.append(title,count);tooltip.hidden=false;const r=container.getBoundingClientRect();tooltip.style.left=Math.max(8,Math.min(e.clientX-r.left+14,r.width-240))+'px';tooltip.style.top=Math.max(8,Math.min(e.clientY-r.top+14,r.height-85))+'px';}
  function end(e){const click=down?.id===e.pointerId&&!dragged&&!hadMulti&&e.type!=='pointercancel';pointers.delete(e.pointerId);if(!pointers.size){down=null;options.onInteraction?.(false);}if(click){const found=at(e);if(found?.relationship)options.onRelationship?.(found.relationship);else if(found?.place)options.onPlace?.(found.place);else if(found&&found.country!==options.selected)options.onSelect(found.country);}}
  function wheel(e){e.preventDefault();tooltip.hidden=true;orient(0,0,e.deltaY>0?1.09:.92);}
  function key(e){const keys={ArrowLeft:[-12,0,1],ArrowRight:[12,0,1],ArrowUp:[0,10,1],ArrowDown:[0,-10,1],'+':[0,0,.9],'=':[0,0,.9],'-':[0,0,1.1]};if(keys[e.key]){e.preventDefault();orient(...keys[e.key]);}}

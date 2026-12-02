@@ -228,4 +228,4 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Separate record | Status | Dependency |
 | --- | --- | --- | --- |
 | GLOBE-01 | [Higher-resolution rotating globe](steps/GLOBE-01.md) | Implemented · build and regression tests passed | GEO-01 |
-| KG-06 | [Regional news progression](steps/KG-06.md) | Planned · 2 December 2026 | KG-01–KG-05, GEO-01 |
+| KG-06 | [Regional news progression](steps/KG-06.md) | Implemented · focused tests and preview passed | KG-01–KG-05, GEO-01 |

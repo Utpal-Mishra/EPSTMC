@@ -70,3 +70,29 @@ test('event heat credits only the local geography attached to a dated event',()=
  assert.equal(through.stats.heat.places['location:savannah-river'].total,1);
  assert.equal(through.stats.heat.withoutPlace,through.visibleEvents.length-1);
 });
+
+
+test('timeline reveals a region only when its recorded event arrives, even on the same day',()=>{
+ const g=build();
+ const negotiation=g.events.find(e=>e.id.endsWith('lease-negotiations'));
+ g.events.push({...negotiation,id:negotiation.id+'-next',entity_ids:['country:CN']});
+ g.articles.find(a=>a.id===seed.id).event_ids.push(negotiation.id+'-next');
+ const before=projectKnowledgeGraph(g,{view:'timeline',event:g.events[0].id},null,'US',seed.id);
+ assert.equal(before.stats.heat.places['location:savannah-river'].stories,0);
+ const at=projectKnowledgeGraph(g,{view:'timeline',event:negotiation.id},null,'',seed.id);
+ assert.equal(at.stats.byCountry.CN.events,0);
+ assert.ok(at.newPlaces.some(place=>place.id==='location:savannah-river'));
+ assert.ok(!at.newPlaces.some(place=>place.id==='country:CN'));
+});
+
+test('direction requires a recorded supported mechanism and co-mentions cannot gain arrows',()=>{
+ const g=build();
+ g.relationships[0].directed=true;
+ assert.throws(()=>validateKnowledgeGraph(g),/Direction requires/);
+ delete g.relationships[0].directed;
+ const link=g.relationships.at(-1);
+ link.kind='information_flow';
+ assert.throws(()=>validateKnowledgeGraph(g),/Information flow requires/);
+ link.directed=true;
+ assert.equal(validateKnowledgeGraph(g).relationships.at(-1).directed,true);
+});

@@ -14,7 +14,7 @@ function harness(hash='#/explore', reducedMotion=false){
  const sandbox={testGraph:g,window:{history:{pushState(_a,_b,url){location.hash=url;},replaceState(_a,_b,url){location.hash=url;}}},location,URL,URLSearchParams,parseRoute,localStorage:{getItem(){return null;}},document:{documentElement:{dataset:{}},querySelectorAll:()=>[],querySelector:()=>null},$:element,h:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),newsWhen:x=>x||'unknown',syncLocation(){},updateNavigation(){},matchMedia:query=>({matches:reducedMotion&&query.includes('prefers-reduced-motion')}),setTimeout(fn,delay){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),tell(){}};
  const ctx=vm.createContext(sandbox);vm.runInContext(sourceLinkProgram+'\n'+atlasProgram,ctx);const run=s=>vm.runInContext(s,ctx);run('atlasGraph=testGraph;renderAtlas()');return {run,nodes,location,timers,tick(){const entry=timers.entries().next().value;if(entry){timers.delete(entry[0]);entry[1]();}}};
 }
-test('three scopes render with country/story counts and explicit co-mention labels',()=>{const x=harness();const html=x.nodes.get('#content').innerHTML;for(const text of ['All news','Individual story','News timeline','known unique events','Exact country counts'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/Headline co-mention/);x.run("graphGo({country:'CN'})");assert.match(x.nodes.get('#content').innerHTML,/Headline co-mention/);});
+test('exploration scopes render with country/story counts and explicit co-mention labels',()=>{const x=harness();const html=x.nodes.get('#content').innerHTML;for(const text of ['All news','Individual story','Related news','News timeline','known unique events','Exact country counts'])assert.ok(html.includes(text),text);assert.doesNotMatch(html,/Headline co-mention/);x.run("graphGo({country:'CN'})");assert.match(x.nodes.get('#content').innerHTML,/Headline co-mention/);});
 test('shared deep link keeps region/date/category scope when selecting a story',()=>{const x=harness('#/explore?region=United%20States&from=2026-01-01&to=2026-12-01&cats=AI%20Infrastructure%20%26%20Policy');x.run("graphGo({item:'us-ai-federal-land',view:'story'})");const p=new URLSearchParams(x.location.hash.split('?')[1]);assert.equal(p.get('region'),'United States');assert.equal(p.get('from'),'2026-01-01');assert.equal(p.get('cats'),'AI Infrastructure & Policy');assert.match(x.nodes.get('#content').innerHTML,/NNSA–Amentum/);});
 test('empty category selection clears heat/list/relationships rather than resetting to all',()=>{const x=harness('#/explore?cats=');const html=x.nodes.get('#content').innerHTML;assert.match(html,/No matching stories/);assert.match(html,/No evidence-linked geographic relationship/);});
 test('relationship selection reveals explanation, dates and original source evidence',()=>{const x=harness('#/explore?item=us-ai-federal-land&view=story');x.run("graphGo({relation:atlasGraph.relationships.find(r=>r.kind==='negotiations').id})");const html=x.nodes.get('#content').innerHTML;assert.match(html,/not a final lease award/);assert.match(html,/2026-07-20/);assert.match(html,/href="https:\/\/www\.energy\.gov\/nnsa\/articles\//);assert.match(html,/Research preview/);});
@@ -25,11 +25,12 @@ test('pausing timeline and changing category filters cancels pending event chang
 test('moving to the final event reveals negotiations without changing event dates',()=>{const x=harness('#/explore?view=timeline&item=us-ai-federal-land');x.run("graphGo({event:'us-ai-federal-land:v1:lease-negotiations'})");assert.match(x.nodes.get('#content').innerHTML,/Selected event 4 of 5/);assert.match(x.nodes.get('#content').innerHTML,/NNSA–Amentum/);assert.match(x.nodes.get('#content').innerHTML,/2026-07-20/);});
 test('timeline playback stops at the last event rather than looping or inventing later events',()=>{const x=harness('#/explore?view=timeline&item=us-ai-federal-land');x.nodes.get('#graph-play').onclick();for(let i=0;i<4;i++)x.tick();assert.equal(x.run('graphPlaying'),false);assert.equal(x.timers.size,0);assert.match(x.nodes.get('#content').innerHTML,/Selected event 5 of 5/);});
 
-test('event selection scopes arcs while earlier events still contribute to heat',()=>{
+test('timeline keeps earlier arcs visible after the current event changes',()=>{
  const x=harness('#/explore?view=timeline&item=us-ai-federal-land');
  x.run("graphGo({event:atlasGraph.events.at(-1).id})");
  assert.match(x.nodes.get('#content').innerHTML,/Selected event 5 of 5/);
- assert.doesNotMatch(x.nodes.get('#content').innerHTML,/data-graph-relation[^>]+negotiation/);
+ assert.match(x.nodes.get('#content').innerHTML,/data-graph-relation[^>]+negotiation/);
+ assert.match(x.nodes.get('#content').innerHTML,/Earlier step · 2026-07-20/);
 });
 
 test('connections expand in batches beyond the initial five',()=>{
@@ -65,4 +66,19 @@ test('default globe rotates and story focus and reduced motion start still',()=>
  assert.match(harness('#/explore?country=US').nodes.get('#content').innerHTML,/Resume rotation/);
  assert.match(harness('#/explore?view=timeline').nodes.get('#content').innerHTML,/Resume rotation/);
  assert.match(harness('#/explore',true).nodes.get('#content').innerHTML,/Resume rotation/);
+});
+
+
+test('related scope displays similarity reasons and links to both publishers',()=>{
+ const x=harness('#/explore?view=related&item=news-1');
+ x.run(`atlasGraph.articles.find(a=>a.id==='news-1').title='US reviews lithium tariffs';atlasGraph.articles.find(a=>a.id==='news-1').entity_ids=['country:US'];
+ atlasGraph.articles.push({id:'china',title:'China reviews lithium tariffs',category:'Politics & Policy',entity_ids:['country:CN'],event_ids:[],published_at:'2026-11-25'});
+ atlasGraph.evidence.push({id:'headline:china',article_id:'china',title:'Chinese coverage',url:'https://example.org/china'});
+ renderAtlas()`);
+ assert.match(x.nodes.get('#content').innerHTML,/Similar headline terms/);
+ x.run("graphGo({relation:'coverage:china'})");
+ const html=x.nodes.get('#content').innerHTML;
+ assert.match(html,/United States · China/);
+ assert.match(html,/href="https:\/\/example.org\/article"/);
+ assert.match(html,/href="https:\/\/example.org\/china"/);
 });
