@@ -52,7 +52,7 @@ test('browser WebM upload stays bound to the selected story hash and remains una
 
 test('built Worker delivers an executable browser program after bundling',async()=>{const response=await mf.dispatchFetch(origin+'/');const html=await response.text();const source=html.match(/<script>([\s\S]*)<\/script>/)?.[1];assert.ok(source);assert.doesNotThrow(()=>new Function(source));});
 
-test('bundled browser helpers execute without missing bundler support functions',async()=>{const html=await (await mf.dispatchFetch(origin+'/')).text();const source=html.match(/<script>([\s\S]*)<\/script>/)[1].replace(/act\(load\);\s*$/,'');const context=vm.createContext({document:{addEventListener(){},documentElement:{style:{setProperty(){}}}},window:{addEventListener(){}},location:{hash:'#/'},setInterval(){},localStorage:{getItem(){return null;}},URL,URLSearchParams,TextEncoder,structuredClone,testStory:structuredClone(seed)});vm.runInContext(source,context);const plan=vm.runInContext('buildBrowserVideoPlan(storyScript(testStory),{duration:75})',context);assert.ok(plan.pages.length>0);const copy=vm.runInContext('offlineSnapshot({version:1,content:testStory},null,[])',context);assert.equal(copy.id,seed.id);});
+test('bundled browser helpers execute without missing bundler support functions',async()=>{const html=await (await mf.dispatchFetch(origin+'/')).text();const source=html.match(/<script>([\s\S]*)<\/script>/)[1].replace(/act\(load\);\s*$/,'');const context=vm.createContext({document:{addEventListener(){},documentElement:{dataset:{},style:{setProperty(){}}}},window:{addEventListener(){}},location:{hash:'#/'},setInterval(){},localStorage:{getItem(){return null;}},URL,URLSearchParams,TextEncoder,structuredClone,testStory:structuredClone(seed)});vm.runInContext(source,context);const plan=vm.runInContext('buildBrowserVideoPlan(storyScript(testStory),{duration:75})',context);assert.ok(plan.pages.length>0);const copy=vm.runInContext('offlineSnapshot({version:1,content:testStory},null,[])',context);assert.equal(copy.id,seed.id);});
 
 async function ageVideo(id){await db.prepare("UPDATE htp_media SET updated_at='2020-01-01T00:00:00Z' WHERE id=?").bind(id).run();}
 test('hosted render persists once, imports privately, then requires story and media approval',async()=>{
@@ -89,4 +89,34 @@ test('video status is scoped to story and same-origin editor access',async()=>{
  assert.equal((await request('/api/media/video/refresh',{id:j.id},{Origin:'https://evil.invalid'})).status,403);
  assert.equal((await mf.dispatchFetch(origin+'/api/media/video/refresh',{method:'POST',headers:{Authorization:'Bearer fixture-service','Content-Type':'application/json'},body:JSON.stringify({id:j.id})})).status,401);
  assert.equal(videoPosts,1);
+});
+
+test('animated study serves a private, seekable MP4 with captions for matching evidence',async()=>{
+ const {study_animation:animation}=await ok('/api/media');
+ assert.ok(animation?.poster);
+ assert.equal((await mf.dispatchFetch(origin+animation.url)).status,401);
+ const clip=await request(animation.url,undefined,{Range:'bytes=0-31'});
+ assert.equal(clip.status,206);
+ assert.equal(clip.headers.get('content-type'),'video/mp4');
+ assert.match(clip.headers.get('content-range'),/^bytes 0-31\//);
+ assert.equal(new TextDecoder().decode((await clip.arrayBuffer()).slice(4,8)),'ftyp');
+ const tail=await request(animation.url,undefined,{Range:'bytes=-64'});
+ assert.equal(tail.status,206);
+ assert.equal((await tail.arrayBuffer()).byteLength,64);
+ assert.equal((await request(animation.url,undefined,{Range:'bytes=99-0'})).status,416);
+ const captions=await (await request(animation.captions)).text();
+ assert.match(captions,/^WEBVTT/);
+ const cues=captions.split(/\n\n/).slice(1).filter(Boolean);
+ assert.ok(cues.length>5);
+ for(const cue of cues) {
+  const [timing,...lines]=cue.trim().split('\n');
+  assert.match(timing,/line:83%,start position:50% align:center size:92%$/);
+  assert.ok(lines.length>=1&&lines.length<=2);
+ }
+ assert.equal((await request(animation.poster)).headers.get('content-type'),'image/jpeg');
+ const payload=structuredClone(seed);
+ payload.summary='Synthetic revision removes the original evidence summary.';
+ await ok('/api/draft',{payload,expected_version:1,note:'Check animation revision binding'});
+ assert.equal((await ok('/api/media')).study_animation,null);
+ assert.equal((await request(animation.url)).status,404);
 });
