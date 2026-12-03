@@ -82,3 +82,18 @@ test('related scope displays similarity reasons and links to both publishers',()
  assert.match(html,/href="https:\/\/example.org\/article"/);
  assert.match(html,/href="https:\/\/example.org\/china"/);
 });
+
+test('show more stories extends the news list and keeps its scroll position',()=>{
+ const x=harness();
+ x.run("atlasGraph.articles.push(...Array.from({length:23},(_,i)=>({...atlasGraph.articles.find(a=>a.id==='news-1'),id:'extra-'+i,title:'Extra story '+i})));renderAtlas()");
+ const content=x.nodes.get('#content'),list=x.run("$('#atlas-story-list')");
+ let html=content.innerHTML;
+ assert.equal((html.match(/data-atlas-item=/g)||[]).length,20);
+ assert.match(html,/Show more stories/);
+ Object.defineProperty(content,'innerHTML',{get:()=>html,set:value=>{html=value;list.scrollTop=0;}});
+ list.scrollTop=380;
+ x.nodes.get('#atlas-more-news').onclick();
+ assert.equal((html.match(/data-atlas-item=/g)||[]).length,25);
+ assert.equal(list.scrollTop,380);
+ assert.doesNotMatch(html,/Show more stories/);
+});
