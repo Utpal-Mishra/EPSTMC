@@ -42,6 +42,7 @@ test('federal-land research and six source announcements share a chronological t
  const last=projectKnowledgeGraph(g,{view:'timeline',metric:'events',event:p.events.at(-1).id},null,'',seed.id);
  assert.equal(last.stats.known_events,11);
  assert.ok(last.relations.some(r=>r.id==='site-context:global:ai-paducah-environment'));
+ assert.equal(last.relations.filter(r=>r.id.startsWith('priority-site:global:ai-site-selection:')).length,4);
  assert.ok(last.relations.every(r=>!r.directed));
  assert.equal(g.articles.find(a=>a.id===seed.id).status,'research_preview');
  const fromCandidate=projectKnowledgeGraph(g,{view:'timeline'},null,'','global:ai-paducah-partnership');
