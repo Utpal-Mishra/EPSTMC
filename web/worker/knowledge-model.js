@@ -86,7 +86,7 @@ export function relatedCoverage(focus,articles,entities) {
   if(!sameThread&&!event&&!participants.length&&(article.category!==focus.category||specificTerms.length<2))return [];
   const reason=sameThread?'Same documented story timeline':event?'Shared recorded event':participants.length?'Shared participant · '+participants.map(id=>entities.get(id).name).join(', '):'Similar headline terms · '+specificTerms.join(', ');
   return [{article,reason,score:Number(sameThread)*200+Number(event)*100+participants.length*10+specificTerms.length}];
- }).sort((a,b)=>b.score-a.score||(b.article.published_at||'').localeCompare(a.article.published_at||'')||a.article.id.localeCompare(b.article.id));
+ }).sort((a,b)=>{const threadA=focus.thread_id&&a.article.thread_id===focus.thread_id,threadB=focus.thread_id&&b.article.thread_id===focus.thread_id;if(threadA&&threadB)return (a.article.event_date||'').localeCompare(b.article.event_date||'')||a.article.id.localeCompare(b.article.id);if(threadA!==threadB)return threadA?-1:1;return b.score-a.score||(b.article.published_at||'').localeCompare(a.article.published_at||'')||a.article.id.localeCompare(b.article.id);});
 }
 
 export function coverageComparisons(focus,related,entities,evidence) {
