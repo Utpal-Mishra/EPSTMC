@@ -9,7 +9,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function readKnowledgeGraph(db){
  const rows=(await db.prepare(`SELECT s.id,v.version,v.payload,p.sequence,p.published_at FROM htp_stories s JOIN htp_versions v ON v.story_id=s.id AND v.version=COALESCE((SELECT version FROM htp_publications p2 WHERE p2.story_id=s.id ORDER BY sequence DESC LIMIT 1),s.latest) LEFT JOIN htp_publications p ON p.story_id=v.story_id AND p.version=v.version ORDER BY s.id LIMIT 100`).all()).results;
  const stories=rows.map(x=>({...x,payload:JSON.parse(x.payload),status:x.sequence?'published':'research_preview'}));if(!stories.some(x=>x.id===seed.id))stories.push({payload:seed,version:1,status:'not_saved'});
- const news=await newsData(db);let g=buildKnowledgeGraph(stories,news.items.slice(0,1200),geography,countryMentions);
+ const news=await newsData(db);let g=buildKnowledgeGraph(stories,[...news.items.filter(item=>item.curated_event),...news.items.filter(item=>!item.curated_event)].slice(0,1200),geography,countryMentions);
  const meta=await db.prepare('SELECT revision,payload FROM kg_metadata ORDER BY revision DESC LIMIT 1').first();
  if(meta){
   const override=JSON.parse(meta.payload);
@@ -38,7 +38,7 @@ export async function readKnowledgeGraph(db){
   }
  }
 
- validateKnowledgeGraph(g);return {...g,metadata_revision:meta?.revision||0,coverage:{headline_country_method:'Unreviewed headline name or alias matching.',headline_geography_method:'Geography uses unreviewed place-name matches in headlines and available publisher summaries. Linked places can describe context, participants or an event location.',event_method:'Only explicit dated research events or owner-linked metadata; no inferred event IDs for headlines.',source_status:'Selected feeds and version-bound research; publication/retrieval times are separate.',snapshot_id:await hash(g)}};
+ validateKnowledgeGraph(g);return {...g,metadata_revision:meta?.revision||0,coverage:{headline_country_method:'Unreviewed headline name or alias matching.',headline_geography_method:'Geography uses unreviewed place-name matches in headlines and available publisher summaries. Linked places can describe context, participants or an event location.',event_method:'Explicit dated research events, source-backed global research candidates or owner-linked metadata; no inferred event IDs for ordinary headlines.',source_status:'Selected feeds and version-bound research; publication/retrieval times are separate.',snapshot_id:await hash(g)}};
 }
 export async function persistKnowledgeGraph(db,g){
  const id=g.coverage.snapshot_id;if(await db.prepare('SELECT id FROM kg_snapshots WHERE id=?').bind(id).first())return false;
