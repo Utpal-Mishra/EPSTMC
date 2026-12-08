@@ -230,3 +230,9 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | GLOBE-01 | [Higher-resolution rotating globe](steps/GLOBE-01.md) | Implemented · build and regression tests passed | GEO-01 |
 | KG-06 | [Regional news progression](steps/KG-06.md) | Implemented · focused tests and preview passed | KG-01–KG-05, GEO-01 |
 | GLOBE-REL | [Private globe and regional timeline release](steps/GLOBE-REL.md) | Private v31 deployed and asset verified | GLOBE-01, KG-06 |
+
+## Linked insights
+
+| Step | Separate record | Status | Dependency |
+| --- | --- | --- | --- |
+| GLOBE-ACTIONS-01 | [Linked insights button alignment](steps/GLOBE-ACTIONS-01.md) | Implemented and tested | Explore control styles and Linked insights |

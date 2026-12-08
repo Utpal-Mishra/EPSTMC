@@ -518,3 +518,10 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | External Evidence | The browser preview showed the source-linked Savannah River event and the China–Pakistan comparison from the existing feed. |
 | Risk & Assumption | Matching coverage is a browsing cue. Direction requires an explicitly recorded evidence-linked mechanism. |
 | Decision | Keep the current graph metadata schema and event and editorial records. |
+
+## 8 December 2026 — GLOBE-ACTIONS-01 Linked insights
+
+| Register | Record |
+| --- | --- |
+| Product / Feature | [GLOBE-ACTIONS-01](steps/GLOBE-ACTIONS-01.md) aligns the three story actions and gives wrapped rows the same spacing as the rest of Explore. |
+| Experiment | Worker builds passed. The Site checkout passed 208 tests and the GitHub checkout passed 202. |
