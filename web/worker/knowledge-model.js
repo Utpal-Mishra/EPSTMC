@@ -25,6 +25,22 @@ export function buildKnowledgeGraph(stories,items,countries,matches){
  const countryNames=placeCountryNames(g.entities);
  const unique=[...new Map(items.map(x=>[x.url||x.id,x])).values()];
  for(const item of unique){
+ if(item.curated_event){
+  const {event_date,country,place,center,links}=item.curated_event;
+  const countryId='country:'+country, eventId='event:'+item.id, evidenceId='headline:'+item.id;
+  const ids=new Set([countryId,...links.flatMap(([from,to])=>[from,to])].filter(id=>entities.has(id)));
+  if(center&&entities.has(countryId)){
+   const id='city:curated:'+country+':'+place.toLowerCase();
+   if(!entities.has(id)){const entity={id,kind:'location',name:place,country_id:countryId,level:'city',center,precision:'Approximate city center; not a precise event venue'};entities.set(id,entity);g.entities.push(entity);}
+   ids.add(id);
+  }
+  const entity_ids=[...ids];
+  g.articles.push({...item,atlasKind:'headline',entity_ids,event_ids:[eventId],event_date});
+  g.evidence.push({id:evidenceId,article_id:item.id,title:item.title,publisher:item.publisher,url:item.url,publication_date:item.published_at.slice(0,10),retrieved_at:item.retrieved_at,scope:'Source-backed research candidate; editorial approval pending. Date precision: day.'});
+  g.events.push({id:eventId,title:item.title,text:item.summary,event_date,status:'observed',article_ids:[item.id],entity_ids,evidence_ids:[evidenceId]});
+  for(const [index,[from_id,to_id,explanation]] of links.entries())if(entities.has(from_id)&&entities.has(to_id))g.relationships.push({id:'context:'+item.id+':'+index,from_id,to_id,kind:'documented_context',status:'source_supported',label:'Documented context',explanation,article_ids:[item.id],event_ids:[eventId],event_date,evidence_ids:[evidenceId]});
+  continue;
+ }
  const direct=countryIds(item),places=headlinePlaces(item,direct,entitiesByCountry,countryNames);
  for(const place of places)if(!entities.has(place.id)&&g.entities.length<1400){entities.set(place.id,place);g.entities.push(place);}
  const georgiaIsState=places.some(place=>place.id==='region:US-GA');
@@ -59,6 +75,7 @@ export function relatedCoverage(focus,articles,entities) {
  const focusTerms=terms(focus.title);
  return articles.flatMap(article=>{
   if(article.id===focus.id)return [];
+  const sameThread=Boolean(focus.thread_id&&article.thread_id===focus.thread_id);
   const event=article.event_ids.some(id=>focus.event_ids.includes(id));
   const participants=article.entity_ids.filter(id=>focus.entity_ids.includes(id)&&['organisation','person'].includes(entities.get(id)?.kind));
   const sharedTerms=[...terms(article.title)].filter(word=>focusTerms.has(word));
@@ -66,9 +83,9 @@ export function relatedCoverage(focus,articles,entities) {
    const entity=entities.get(id);
    return entity?.center&&terms(entity.name).has(word);
   }));
-  if(!event&&!participants.length&&(article.category!==focus.category||specificTerms.length<2))return [];
-  const reason=event?'Shared recorded event':participants.length?'Shared participant · '+participants.map(id=>entities.get(id).name).join(', '):'Similar headline terms · '+specificTerms.join(', ');
-  return [{article,reason,score:Number(event)*100+participants.length*10+specificTerms.length}];
+  if(!sameThread&&!event&&!participants.length&&(article.category!==focus.category||specificTerms.length<2))return [];
+  const reason=sameThread?'Same documented story timeline':event?'Shared recorded event':participants.length?'Shared participant · '+participants.map(id=>entities.get(id).name).join(', '):'Similar headline terms · '+specificTerms.join(', ');
+  return [{article,reason,score:Number(sameThread)*200+Number(event)*100+participants.length*10+specificTerms.length}];
  }).sort((a,b)=>b.score-a.score||(b.article.published_at||'').localeCompare(a.article.published_at||'')||a.article.id.localeCompare(b.article.id));
 }
 
@@ -112,11 +129,13 @@ export function projectKnowledgeGraph(g,filters={},categories=null,country='',ar
  const place=relatedView?null:es.get(filters.place);
  if(relatedView)country='';
  if(place?.level)articles=articles.filter(a=>a.entity_ids.includes(place.id));
- const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!place?.level||e.entity_ids.includes(place.id))&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||!['story','timeline'].includes(filters.view)||e.article_ids.includes(article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
+ const selectedThread=g.articles.find(a=>a.id===article)?.thread_id;
+ const timelineArticleIds=new Set(g.articles.filter(a=>a.id===article||selectedThread&&a.thread_id===selectedThread).map(a=>a.id));
+ const eligibleIds=new Set(articles.map(x=>x.id));const events=g.events.filter(e=>e.article_ids.some(id=>eligibleIds.has(id))&&(filters.conditional||e.status!=='conditional')&&inRange(e.event_date)&&(!place?.level||e.entity_ids.includes(place.id))&&(!country||e.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country))&&(!article||!['story','timeline'].includes(filters.view)||e.article_ids.some(id=>filters.view==='timeline'?timelineArticleIds.has(id):id===article))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
  const current=events.find(x=>x.id===filters.event)||(filters.view==='timeline'?events[0]:null)||null;
  const elapsedEvents=current?events.slice(0,events.indexOf(current)+1):events;
  const datedEvents=new Set(elapsedEvents.map(e=>e.id));
- articles=articles.filter(a=>{const byCountry=!country||a.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country);const scoped=filters.view!=='story'&&filters.view!=='timeline'||!article||a.id===article;const dated=filters.view==='timeline'||filters.metric==='events'?a.event_ids.some(id=>datedEvents.has(id)):!filters.from&&!filters.to||a.event_ids.some(id=>datedEvents.has(id))||(!a.event_ids.length&&a.published_at&&inRange(a.published_at.slice(0,10)));return byCountry&&scoped&&dated;});
+ articles=articles.filter(a=>{const byCountry=!country||a.entity_ids.some(id=>es.get(id)?.code===country||es.get(id)?.country_id==='country:'+country);const scoped=filters.view!=='story'&&filters.view!=='timeline'||!article||(filters.view==='timeline'?timelineArticleIds.has(a.id):a.id===article);const dated=filters.view==='timeline'||filters.metric==='events'?a.event_ids.some(id=>datedEvents.has(id)):!filters.from&&!filters.to||a.event_ids.some(id=>datedEvents.has(id))||(!a.event_ids.length&&a.published_at&&inRange(a.published_at.slice(0,10)));return byCountry&&scoped&&dated;});
  const focus=articles.find(a=>a.id===article),related=relatedView?relatedCoverage(focus,articles,es):[];
  if(relatedView)articles=focus?[focus,...related.map(match=>match.article)]:[];
  const ids=new Set(articles.map(x=>x.id));
