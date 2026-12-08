@@ -1,13 +1,13 @@
 import {graphDate,graphFilters,relatedCoverage,coverageComparisons,projectKnowledgeGraph} from './knowledge-model.js';
 export const knowledgeCSS=String.raw`
 .graph-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#122523}.graph-filters label{min-width:140px;flex:1}.graph-filters input,.graph-filters select{min-width:0;width:100%}.graph-scopes{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.graph-scopes button{min-height:44px}.graph-scopes button[aria-pressed=true]{background:#a4debd;color:#10271e!important}.graph-stats{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}.graph-stats strong{font-size:1.2rem;display:block}.graph-stats span{font-size:.875rem;color:var(--muted)}.graph-relation{padding:14px 0;border-bottom:1px solid var(--line)}.graph-relation>button{text-align:left;background:transparent;color:#b9e6c9!important;border:1px solid #527767;width:100%}.graph-relation>button[aria-pressed=true]{border-color:#e7cf86;background:#203b31}.graph-relation p{font-size:.9rem;line-height:1.6}.graph-evidence a{display:block;margin:10px 0}.graph-relationship-label{font-size:.8rem;border:1px solid #527767;border-radius:12px;padding:3px 8px;display:inline-block;margin:4px 0;color:#c8dece}.graph-relationship-label.mention{border-style:dashed;color:#c7c6d5}.graph-timeline-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.graph-timeline-selection{border:1px solid #a4debd!important;background:#19372d}.graph-metadata{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:16px}.graph-metadata textarea{width:100%;min-height:140px;font:14px/1.6 monospace}.graph-filter-note{font-size:.875rem;color:var(--muted);line-height:1.6}.graph-related-entity{margin-top:18px}.graph-arc-key{display:flex;flex-wrap:wrap;gap:14px;font-size:.875rem;margin:16px 18px;color:var(--muted)}.graph-arc-key span{border-top:2px solid #e9cb84;padding-top:5px}.graph-arc-key .mention{border-top:2px dashed #b5a5d5}.graph-arc-key .comparison{border-top:2px dashed #77cfeb}.graph-progression{margin:0 18px 14px}.graph-related-list{padding-left:18px}.graph-related-list li{margin:12px 0}.atlas-event-card{display:grid;gap:7px;padding:14px 0;border-bottom:1px solid var(--line)}.atlas-event-card button{width:100%;text-align:left;white-space:normal}.atlas-event-card[aria-current=true] button{border-color:#a4debd;background:#19372d}.atlas-event-card .atlas-meta{margin:0}.atlas-event-card a{overflow-wrap:anywhere}.graph-related-queue{margin-top:18px}.graph-related-queue button{width:100%;text-align:left;white-space:normal}.atlas-timeline .atlas-time-item{background:transparent;color:var(--ink)!important;border-radius:8px;border:1px solid var(--line);border-top:2px solid #557966;padding:14px;text-align:left}.globe-stage canvas{outline-offset:3px}.globe-controls{flex-wrap:wrap}.globe-controls p{flex-basis:100%}.globe-arc-label{position:absolute;z-index:2;transform:translate(-50%,-110%);max-width:145px;padding:4px 7px!important;font-size:.875rem;line-height:1.3;background:#10201fe8!important;color:#f1dfac!important;border:1px solid #637859;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 8px #0005}.globe-arc-label[hidden]{display:none}
-.night-atlas :is(.atlas-selector,.graph-filters,.graph-timeline-controls,.globe-controls){
+.night-atlas :is(.atlas-selector,.graph-filters,.graph-timeline-controls,.globe-controls,.graph-story-actions){
  --control-height:44px;
  --control-gap:12px;
  --label-gap:8px;
  gap:var(--control-gap)
 }
-.night-atlas :is(.atlas-selector,.graph-filters,.graph-timeline-controls,.globe-controls) :is(button,select,input[type=date]){
+.night-atlas :is(.atlas-selector,.graph-filters,.graph-timeline-controls,.globe-controls,.graph-story-actions) :is(button,select,input[type=date]){
  box-sizing:border-box;block-size:var(--control-height);min-block-size:var(--control-height);margin:0;
  padding:8px 12px;border-radius:5px;font-size:.875rem;line-height:1.25
 }
@@ -20,7 +20,11 @@ export const knowledgeCSS=String.raw`
 .graph-timeline-controls+label{margin-block:12px 8px;font-size:.875rem;line-height:1.25}
 #atlas-toggle-rotation[aria-pressed=true]{background:var(--accent);color:#10271e}
 .graph-story-actions{
+ display:flex;flex-wrap:wrap;align-items:flex-start;margin-block:12px
+}
 .night-atlas .graph-story-actions>button{
+ block-size:auto;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere
+}
 @media(max-width:760px){.graph-filters{padding:12px}.graph-filters label{min-width:calc(50% - 6px)}.graph-filter-actions{flex:1 1 100%}.graph-scopes button{flex:1;font-size:.875rem;padding:9px}.graph-relation p{font-size:1rem}}
 `;
 const browserKnowledge=String.raw`
