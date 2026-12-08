@@ -1,0 +1,298 @@
+// Public-source research candidates. Dates are calendar dates; midnight UTC is a sorting convention, not a reported publication time.
+// Observed events are announcements, meetings and issued forecasts; predictions are not observations.
+const rows = [
+  [
+    "cop29",
+    "climate-negotiations",
+    "2024-11-24",
+    "2024-11-24",
+    "COP29 agrees new climate-finance goal",
+    "Countries adopted a new finance goal for developing countries and launched the Baku Adaptation Road Map.",
+    "UNFCCC",
+    "https://unfccc.int/news/cop29-un-climate-conference-agrees-to-triple-finance-to-developing-countries-protecting-lives-and",
+    "Asia",
+    "Climate & Science",
+    "AZ",
+    "Baku",
+    [
+      49.87,
+      40.41
+    ]
+  ],
+  [
+    "cop30",
+    "climate-negotiations",
+    "2025-11-22",
+    "2025-11-22",
+    "COP30 adopts Belém package",
+    "Parties agreed on adaptation and a just transition mechanism, continuing work under the climate convention.",
+    "COP30 Presidency",
+    "https://cop30.br/en/news-about-cop30/cop30-approves-belem-package1",
+    "Latin America & Caribbean",
+    "Climate & Science",
+    "BR",
+    "Belém",
+    [
+      -48.49,
+      -1.46
+    ]
+  ],
+  [
+    "precop31",
+    "climate-negotiations",
+    "2026-10-08",
+    "2026-10-08",
+    "Pacific Pre-COP concludes in Fiji",
+    "Australia worked with Fiji, Tuvalu and Türkiye to bring Pacific priorities to the COP31 negotiations.",
+    "UNFCCC",
+    "https://unfccc.int/news/pre-cop-closing-day-wrap",
+    "Oceania",
+    "Climate & Science",
+    "FJ",
+    "Fiji",
+    null,
+    [
+      [
+        "country:AU",
+        "country:FJ",
+        "Negotiations convened with Australia and Pacific partners."
+      ],
+      [
+        "country:FJ",
+        "country:TR",
+        "Pre-COP prepared for the Türkiye climate summit."
+      ]
+    ]
+  ],
+  [
+    "cop31",
+    "climate-negotiations",
+    "2026-11-22",
+    "2026-11-23",
+    "COP31 advances just transition but cover decision remains unresolved",
+    "The closing outcome advanced the mechanism agreed in Belém and reinforced Baku adaptation work; the cover decision did not secure agreement.",
+    "UNFCCC",
+    "https://unfccc.int/news/cop31-delivers-important-progress-across-negotiations-and-action-agenda-advancing-implementation-but",
+    "Asia",
+    "Climate & Science",
+    "TR",
+    "Antalya",
+    [
+      30.71,
+      36.9
+    ],
+    [
+      [
+        "country:BR",
+        "country:TR",
+        "COP31 took forward the just transition mechanism initiated at COP30."
+      ],
+      [
+        "country:AZ",
+        "country:TR",
+        "COP31 reinforced the Baku Adaptation Road Map."
+      ]
+    ]
+  ],
+  [
+    "pandemic-adoption",
+    "pandemic-agreement",
+    "2025-05-20",
+    "2025-05-20",
+    "World Health Assembly adopts pandemic agreement",
+    "Member states adopted the pandemic agreement; further work on pathogen access and benefit sharing remained necessary.",
+    "WHO",
+    "https://www.who.int/news/item/20-05-2025-world-health-assembly-adopts-historic-pandemic-agreement-to-make-the-world-more-equitable-and-safer-from-future-pandemics",
+    "Europe",
+    "Health",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "pabs-extension",
+    "pandemic-agreement",
+    "2026-05-01",
+    "2026-05-01",
+    "WHO members extend PABS negotiations",
+    "Member states agreed that additional time was needed to finalize the annex.",
+    "WHO",
+    "https://www.who.int/news/item/01-05-2026-who-member-states-agree-to-extend-negotiations-on-pathogen-access-and-benefit-sharing-annex",
+    "Europe",
+    "Health",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "pabs-july",
+    "pandemic-agreement",
+    "2026-07-20",
+    "2026-07-20",
+    "WHO members continue PABS negotiations",
+    "Members reaffirmed their aim of rapid pathogen sharing and equitable access to resulting health products.",
+    "WHO",
+    "https://www.who.int/news/item/20-07-2026-who-member-states-continue-negotiations-on-the-pathogen-access-and-benefit-sharing-annex",
+    "Europe",
+    "Health",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "pabs-nov",
+    "pandemic-agreement",
+    "2026-11-13",
+    "2026-11-13",
+    "WHO members reaffirm May 2027 target for PABS annex",
+    "Negotiations advanced; the target is future consideration by the World Health Assembly, not completed adoption.",
+    "WHO",
+    "https://www.who.int/news/item/13-11-2026-member-states-reiterate-commitment-to-finalize-pandemic-agreement-pabs-annex-by-may-2027",
+    "Europe",
+    "Health",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "g20-johannesburg",
+    "g20-africa",
+    "2025-11-22",
+    "2025-11-22",
+    "G20 leaders adopt Johannesburg declaration",
+    "The first G20 leaders' summit on the African continent adopted its declaration.",
+    "SAnews",
+    "https://www.sanews.gov.za/south-africa/g20-leaders-summit-adopts-declaration",
+    "Africa",
+    "Politics & Policy",
+    "ZA",
+    "Johannesburg",
+    [
+      28.04,
+      -26.2
+    ]
+  ],
+  [
+    "g20-atlanta",
+    "g20-africa",
+    "2026-10-31",
+    "2026-11-11",
+    "African Union raises energy and trade priorities at G20 Atlanta meeting",
+    "The AU called for resilient supply chains, energy access and fair trade and expressed concern about South Africa's absence.",
+    "African Union",
+    "https://www.au.int/en/pressreleases/20261111/g20-au-calls-stronger-global-cooperation-energy-security-and-fairer-trade",
+    "United States",
+    "Politics & Policy",
+    "US",
+    "Atlanta",
+    [
+      -84.39,
+      33.75
+    ],
+    [
+      [
+        "country:ZA",
+        "country:US",
+        "The AU raised South Africa's absence at the Atlanta meeting; this is diplomatic context, not a causal or transport flow."
+      ]
+    ]
+  ],
+  [
+    "elnino-july",
+    "el-nino",
+    "2026-07-03",
+    "2026-07-03",
+    "WMO warns El Niño could intensify",
+    "The July outlook forecast rapid development into strong El Niño conditions.",
+    "WMO",
+    "https://wmo.int/news/media-centre/el-nino-forecast-intensify",
+    "International context",
+    "Climate & Science",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "elnino-sept",
+    "el-nino",
+    "2026-09-03",
+    "2026-09-03",
+    "WMO warns of very strong El Niño",
+    "The September update reported strengthening conditions and warned of extreme-weather risks.",
+    "WMO",
+    "https://public.wmo.int/news/media-centre/el-nino-set-become-very-strong-raising-risks-of-extreme-weather-2027",
+    "International context",
+    "Climate & Science",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "elnino-dec",
+    "el-nino",
+    "2026-12-03",
+    "2026-12-03",
+    "WMO forecasts El Niño persistence into 2027",
+    "The December outlook projected persistence through March 2027; this records the issued forecast, not future weather as fact.",
+    "WMO",
+    "https://wmo.int/news/media-centre/record-breaking-el-nino-set-continue-until-least-march-2027",
+    "International context",
+    "Climate & Science",
+    "CH",
+    "Geneva",
+    [
+      6.15,
+      46.2
+    ]
+  ],
+  [
+    "elnino-impacts",
+    "el-nino",
+    "2026-12-03",
+    "2026-12-03",
+    "AP reports El Niño-related impacts and preparedness",
+    "AP reported flooding in Peru and Ecuador and cited warnings of effects in Fiji; forecasts of further effects remain uncertain.",
+    "Associated Press",
+    "https://apnews.com/article/61710070bc0a95cc7d2c08d31334972f",
+    "Latin America & Caribbean",
+    "Climate & Science",
+    "PE",
+    "Peru",
+    null,
+    [
+      [
+        "country:PE",
+        "country:EC",
+        "AP reported overflowing rivers in northern Peru and coastal Ecuador."
+      ],
+      [
+        "country:PE",
+        "country:FJ",
+        "AP reports impacts in South America and Fiji; this is shared climate context, not a causal claim between countries."
+      ]
+    ]
+  ]
+];
+export const GLOBAL_TIMELINE_ITEMS=rows.map(([key,thread_id,event_date,publication_date,title,summary,publisher,url,region,category,country,place,center,links=[]])=>({
+ id:'global:'+key,source_id:'curated:'+publisher,publisher,source_home:new URL(url).origin,title,summary,url,region,category,
+ published_at:publication_date+'T00:00:00.000Z',publication_precision:'day',retrieved_at:'2026-12-08T00:00:00.000Z',retrieval_precision:'day',
+ thread_id,curated_event:{event_date,country,place,center,links},editorial_status:'research_candidate'
+}));
