@@ -7,8 +7,8 @@ import countries from '../worker/atlas-geography.json' with {type:'json'};
 const graph=()=>validateKnowledgeGraph(buildKnowledgeGraph([],GLOBAL_TIMELINE_ITEMS,countries,()=>false));
 test('global candidates are distinct, dated, source-backed and not editorial publications',()=>{
  const g=graph();
- assert.equal(g.events.length,20);
- assert.equal(new Set(g.articles.map(a=>a.url)).size,20);
+ assert.equal(g.events.length,27);
+ assert.equal(new Set(g.articles.map(a=>a.url)).size,27);
  assert.ok(g.articles.every(a=>a.editorial_status==='research_candidate'&&a.publication_precision==='day'));
  assert.ok(g.relationships.every(r=>r.kind==='documented_context'&&!r.directed));
  assert.equal(g.events.find(e=>e.id==='event:global:g20-atlanta').event_date,'2026-10-31');
