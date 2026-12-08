@@ -36,6 +36,18 @@ export function buildKnowledgeGraph(stories,items,countries,matches){
    if(!entities.has(id)){const entity={id,kind:'location',name:place,country_id:countryId,level:isArea?'region':'city',center,precision:'Approximate place anchor; not a precise event venue or facility boundary'};entities.set(id,entity);g.entities.push(entity);}
    ids.add(id);localId=id;
   }
+  // This particular DOE announcement explicitly names four priority locations.
+  const namedSites=item.id==='global:ai-site-selection'&&item.url==='https://www.energy.gov/articles/doe-announces-site-selection-ai-data-center-and-energy-infrastructure-development-federal'&&entities.has(countryId)?[
+   ['region:curated:US:idaho national laboratory area','Idaho National Laboratory area','region',[-112.85,43.52]],
+   ['city:curated:US:oak ridge','Oak Ridge','city',[-84.27,36.01]],
+   ['city:curated:US:paducah','Paducah','city',[-88.6,37.08]],
+   ['location:savannah-river','Savannah River area','region',[-81.7,33.3]]
+  ]:[];
+  for(const [id,name,level,center] of namedSites){
+   if(!entities.has(id)){const entity={id,kind:'location',name,country_id:countryId,level,center,precision:'Approximate place anchor; not a facility boundary'};entities.set(id,entity);g.entities.push(entity);}
+   ids.add(id);
+   g.relationships.push({id:'priority-site:'+item.id+':'+id,from_id:localId||countryId,to_id:id,kind:'documented_context',status:'source_supported',label:'DOE priority site · '+name,explanation:'The 24 July 2025 DOE announcement identifies this location as one of four sites selected for prospective AI and energy development. The connection represents the selection, not a completed project or travel route.',article_ids:[item.id],event_ids:[eventId],event_date,evidence_ids:[evidenceId]});
+  }
   const entity_ids=[...ids];
   g.articles.push({...item,atlasKind:'headline',entity_ids,event_ids:[eventId],event_date});
   g.evidence.push({id:evidenceId,article_id:item.id,title:item.title,publisher:item.publisher,url:item.url,publication_date:item.published_at.slice(0,10),retrieved_at:item.retrieved_at,scope:'Source-backed research candidate; editorial approval pending. Date precision: day.'});
