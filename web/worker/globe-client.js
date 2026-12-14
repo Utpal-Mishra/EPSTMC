@@ -1,3 +1,4 @@
+import {admin1Texture} from './globe-admin1.js';
 import {softwareGlobe} from './globe-software.js';
 import {mountGlobeDetail} from './globe-detail-overlay.js';
 import {DETAIL_MIN_DISTANCE,detailZoomDistance,detailRotateScale} from './globe-detail-model.js';
@@ -42,6 +43,7 @@ function drawMaps(stats,selected,detail=1){
    }
   }
  }
+ ctx.drawImage(admin1Texture(WIDTH,HEIGHT,detail),0,0,WIDTH,HEIGHT);
  return {visual,pick,targets};}
 function mount(container,options){
  container.replaceChildren();
