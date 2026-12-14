@@ -21,4 +21,15 @@ button{background:var(--accent);border-color:var(--accent);border-radius:5px;fon
 .global-edition-art a{color:#f7e7c7}
 .timeline-indicator[data-timeline-kind="direct"]{background:#e2eddf;color:#215e3e;border-color:#487e5d}
 .timeline-indicator[data-timeline-kind="related"]{border-style:dashed}
+
+/* Native evidence timeline: share the reader's h2, h3 and metadata sizes. */
+.evidence-timeline-diagram{background:#f4f7f3;color:#173d2e;padding:clamp(16px,3vw,32px);border:1px solid #9ebaa5;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.evidence-timeline-diagram h2{margin:0 0 6px}
+.evidence-timeline-diagram .meta{color:#52695c;margin:0}
+.evidence-timeline-events{list-style:none;padding:0 0 0 22px;margin:24px 0;border-left:2px solid #9ebaa5}
+.evidence-timeline-events li{position:relative;padding:0 0 22px}
+.evidence-timeline-events li:last-child{padding-bottom:0}
+.evidence-timeline-events li:before{content:'';position:absolute;left:-29px;top:7px;width:12px;height:12px;border-radius:50%;background:#226645}
+.evidence-timeline-events h3{margin:4px 0 0}
+.evidence-timeline-credit{padding-top:4px}
 `;
