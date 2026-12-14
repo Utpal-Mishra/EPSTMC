@@ -1,6 +1,7 @@
 // Screen-space vector overlay, projected onto the same spherical surface as both renderers.
 import {globeBasis,globeVector} from './globe-model.js';
 import {detailPlan,detailProject,detailLevel,tileKey} from './globe-detail-model.js';
+const workerVersion=typeof document!=='undefined'&&document.currentScript?.src?new URL(document.currentScript.src).searchParams.get('v'):null;
 const CACHE_LIMIT=48,CACHE_TTL=3600000,MAX_CONCURRENT=3;
 const tileCache=new Map(),failures=new Map();
 function cached(key){
@@ -89,7 +90,7 @@ export function mountGlobeDetail(container,options={}){
   if(!next.length){setStatus(statusText());return;}
   if(!worker&&!workerUnavailable){
    try{
-    worker=new Worker('/atlas-detail-worker.js',{name:'epstmc-geography'});
+    worker=new Worker('/atlas-detail-worker.js'+(workerVersion?'?v='+encodeURIComponent(workerVersion):''),{name:'epstmc-geography'});
     worker.onmessage=({data})=>{
      const entry=pending.get(data.id);if(!entry||disposed)return;pending.delete(data.id);
      if(data.detail)remember(entry.key,data.detail);else if(data.error)fail(entry.key);
