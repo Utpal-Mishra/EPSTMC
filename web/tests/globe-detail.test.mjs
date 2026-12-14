@@ -74,10 +74,11 @@ test('private proxy forwards only bounded tile coordinates and rejects malformed
  const req=new Request('https://private.example/api/map/tiles/10/12/14.pbf',{headers:{cookie:'secret',authorization:'secret','oai-authenticated-user-id':'private'}});
  const response=await mapTileRoute(req,async(url,init)=>{forwarded={url,init};return new Response(fixture(),{headers:{'content-type':'application/x-protobuf'}});});
  assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/^private/);
- assert.equal(forwarded.url,'https://tiles.openfreemap.org/planet/latest/10/12/14.pbf');
+ assert.equal(forwarded.url,'https://tiles.openfreemap.org/planet/latest/10/12/14.pbf');assert.equal(forwarded.init.redirect,'manual');
  assert.ok(!new Headers(forwarded.init.headers).has('cookie'));assert.ok(!new Headers(forwarded.init.headers).has('authorization'));assert.ok(!new Headers(forwarded.init.headers).has('oai-authenticated-user-id'));
  assert.equal((await mapTileRoute(new Request(req.url+'?story=private'),()=>{throw Error('must not fetch');})).status,400);
  assert.equal((await mapTileRoute(req,async()=>new Response('error',{status:503}))).status,502);
+ assert.equal((await mapTileRoute(req,async()=>new Response(null,{status:302,headers:{Location:'https://other-host.example/tile'}}))).status,502);
  await assert.rejects(boundedBytes(new Response(new Uint8Array(20)).body,10));
  let calls=0;
  const mf=new Miniflare({modules:true,scriptPath:'dist/server/index.js',compatibilityDate:'2026-05-01',d1Databases:{DB:'globe-detail-test'},outboundService:async request=>{calls++;assert.equal(request.url,'https://tiles.openfreemap.org/planet/latest/10/12/14.pbf');assert.ok(!request.headers.has('cookie'));return new Response(fixture(),{headers:{'content-type':'application/x-protobuf'}});}});
