@@ -97,3 +97,17 @@ test('show more stories extends the news list and keeps its scroll position',()=
  assert.equal(list.scrollTop,380);
  assert.doesNotMatch(html,/Show more stories/);
 });
+
+test('timeline side panels show later recorded developments without advancing the map or counts',()=>{
+ const x=harness('#/explore?view=timeline&item=us-ai-federal-land');
+ const html=x.nodes.get('#content').innerHTML;
+ const left=html.slice(html.indexOf('id="atlas-story-list"'),html.indexOf('data-atlas-pane="globe"'));
+ assert.equal((left.match(/class="atlas-event-card"/g)||[]).length,5);
+ assert.match(left,/Current step/);
+ assert.match(left,/Later in recorded timeline/);
+ assert.match(left,/Savannah River negotiations announced/);
+ assert.match(left,/Original source/);
+ assert.match(html,/Related news in this timeline/);
+ assert.match(html,/1 dated developments through this step/);
+ assert.match(html,/0 of 0 connections shown/);
+});

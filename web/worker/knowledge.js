@@ -36,6 +36,8 @@ export async function readKnowledgeGraph(db){
    if(key==='evidence')extra=extra.filter(item=>eligible.has(item.article_id));
    g[key]=[...new Map([...g[key],...extra].map(item=>[item.id,item])).values()];
   }
+  // Preserve source-backed thread routing when older metadata predates the thread field.
+  for(const article of g.articles){const fresh=current.get(article.id);if(fresh?.thread_id&&!article.thread_id)article.thread_id=fresh.thread_id;}
  }
 
  validateKnowledgeGraph(g);return {...g,metadata_revision:meta?.revision||0,coverage:{headline_country_method:'Unreviewed headline name or alias matching.',headline_geography_method:'Geography uses unreviewed place-name matches in headlines and available publisher summaries. Linked places can describe context, participants or an event location.',event_method:'Explicit dated research events, source-backed global research candidates or owner-linked metadata; no inferred event IDs for ordinary headlines.',source_status:'Selected feeds and version-bound research; publication/retrieval times are separate.',snapshot_id:await hash(g)}};
