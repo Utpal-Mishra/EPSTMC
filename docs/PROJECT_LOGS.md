@@ -530,3 +530,8 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 ## 14 December 2026 — Phase A release integration
 
 All 13 audit registers and P0-01–P0-10 acceptance results are recorded in [PHASE-A](steps/PHASE-A-2026-12-14.md). PR #27 merged as `099bf27207f19078cb5c64e5ab6778fc6eb699d2`; superseded PR #25 closed. Both pre-merge and post-merge CI passed all five jobs; merged website suite 208/208. Owner-private Site publication, authenticated browser QA and live feed refresh remain blocked by missing hosting access. No video, editorial approval, paid provider activation or privacy changes.
+
+| ID / log | Change | Evidence and status |
+| --- | --- | --- |
+| TIMELINE-05 · Product / Feature | Link headlines to recorded events and carry the selected event between timeline formats and Atlas. | Event identity comes from the existing graph and original source URLs. Related coverage retains its publication date. |
+| UI-READ-LISTEN-01 · Product / Feature | Give Read and Listen matching dimensions across story and timeline views. | Shared format styling uses an 88 × 44 CSS pixel target with wrapping. |
