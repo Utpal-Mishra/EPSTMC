@@ -236,3 +236,12 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 | Step | Separate record | Status | Dependency |
 | --- | --- | --- | --- |
 | GLOBE-ACTIONS-01 | [Linked insights button alignment](steps/GLOBE-ACTIONS-01.md) | Implemented and tested | Explore control styles and Linked insights |
+
+
+## Phase A — release completion, 14 December 2026
+
+| Step | Evidence | Status |
+| --- | --- | --- |
+| P0-01–02 | [PHASE-A](steps/PHASE-A-2026-12-14.md); PR #27 merged; #25 superseded | Complete |
+| P0-03–09 | [Production acceptance and rollback handoff](steps/PHASE-A-2026-12-14.md#production-acceptance--rollback-handoff) | Automated checks passed where applicable; private deployment and live acceptance open |
+| P0-10 | [PHASE-A audit registers](steps/PHASE-A-2026-12-14.md#audit-registers) | Release evidence recorded; production-dependent closure open |
