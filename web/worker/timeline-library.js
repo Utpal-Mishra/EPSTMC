@@ -35,8 +35,8 @@ export function timelineMatches(item,catalogue){
  };
  const urlKey=timelineSourceKey(item.url);
  return catalogue.flatMap(group=>{
-  const events=group.events.filter(event=>event.article_ids.includes(item.id)||
-   (urlKey&&event.sources.some(source=>timelineSourceKey(source.url)===urlKey)));
+  const events=(group.events||[]).filter(event=>event.article_ids?.includes(item.id)||
+   (urlKey&&event.sources?.some(source=>timelineSourceKey(source.url)===urlKey)));
   const direct=events.length||group.articleIds.includes(item.id)||item.thread_id===group.id||
    (urlKey&&group.urls.some(url=>timelineSourceKey(url)===urlKey));
   if(direct)return [{group,kind:'direct',event:events.length===1?events[0].id:''}];
