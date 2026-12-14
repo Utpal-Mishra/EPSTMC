@@ -5,7 +5,7 @@ import {detailPlan,detailProject,detailZoomDistance,detailRotateScale,DETAIL_MIN
 import {decodeDetailTile} from '../worker/globe-detail-decode.js';
 import {mapTileRoute,parseTilePath,boundedBytes} from '../worker/globe-tile-route.js';
 import {siteAssets} from '../worker/site-assets.js';
-import app from '../worker/index.js';
+import {Miniflare} from 'miniflare';
 
 test('detail progression reaches village-level tiles while the world view has no remote requests',()=>{
  const levels=[3.1,2.1,1.1,1.02,1.005,DETAIL_MIN_DISTANCE].map(d=>detailPlan(globeVector(-8,53,d),600,600));
@@ -79,9 +79,12 @@ test('private proxy forwards only bounded tile coordinates and rejects malformed
  assert.equal((await mapTileRoute(new Request(req.url+'?story=private'),()=>{throw Error('must not fetch');})).status,400);
  assert.equal((await mapTileRoute(req,async()=>new Response('error',{status:503}))).status,502);
  await assert.rejects(boundedBytes(new Response(new Uint8Array(20)).body,10));
- assert.equal((await app.fetch(new Request(req.url),{DB:{},TEST_FETCH:()=>{throw Error('must not fetch');}})).status,401);
- const authed=await app.fetch(req,{DB:{},TEST_FETCH:async()=>new Response(fixture())});
- assert.equal(authed.status,200);
+ let calls=0;
+ const mf=new Miniflare({modules:true,scriptPath:'dist/server/index.js',compatibilityDate:'2026-05-01',d1Databases:{DB:'globe-detail-test'},outboundService:async request=>{calls++;assert.equal(request.url,'https://tiles.openfreemap.org/planet/latest/10/12/14.pbf');assert.ok(!request.headers.has('cookie'));return new Response(fixture(),{headers:{'content-type':'application/x-protobuf'}});}});
+ try{
+  assert.equal((await mf.dispatchFetch(req.url)).status,401);assert.equal(calls,0);
+  const authed=await mf.dispatchFetch(req.url,{headers:{'oai-authenticated-user-id':'owner'}});assert.equal(authed.status,200,await authed.clone().text());assert.equal(calls,1);
+ }finally{await mf.dispose();}
 });
 test('worker asset is bundled as a same-origin script',()=>{
  assert.ok(siteAssets['/atlas-detail-worker.js'].body.length>1000);
