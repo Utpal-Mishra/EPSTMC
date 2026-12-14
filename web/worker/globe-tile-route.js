@@ -18,7 +18,7 @@ export async function mapTileRoute(request,fetcher=fetch){
  const url=new URL(request.url),tile=parseTilePath(url.pathname);if(!tile||url.search)return failure(400);
  try{
   const response=await fetcher('https://tiles.openfreemap.org/planet/latest/'+tile.z+'/'+tile.x+'/'+tile.y+'.pbf',{method:'GET',headers:{Accept:'application/vnd.mapbox-vector-tile, application/x-protobuf, application/octet-stream','User-Agent':'EPSTMC geographic detail'},redirect:'error',signal:AbortSignal.timeout(9000)});
-  if(response.status===204||response.status===404)return new Response(new Uint8Array(),{headers:{'Content-Type':'application/vnd.mapbox-vector-tile','Cache-Control':'private, max-age=900','X-Content-Type-Options':'nosniff'}});
+  if(response.status===204)return new Response(new Uint8Array(),{headers:{'Content-Type':'application/vnd.mapbox-vector-tile','Cache-Control':'private, max-age=900','X-Content-Type-Options':'nosniff'}});
   if(!response.ok)return failure(502);
   const type=response.headers.get('content-type')||'';if(/html|json|text\//i.test(type))return failure(502);
   if(Number(response.headers.get('content-length'))>DETAIL_MAX_BYTES)return failure(413);
