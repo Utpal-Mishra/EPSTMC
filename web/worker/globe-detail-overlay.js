@@ -1,7 +1,9 @@
 // Screen-space vector overlay, projected onto the same spherical surface as both renderers.
+import regionalAnchors from 'atlas-region-anchors';
 import {globeBasis,globeVector} from './globe-model.js';
 import {detailPlan,detailProject,detailLevel,tileKey} from './globe-detail-model.js';
 const workerVersion=typeof document!=='undefined'&&document.currentScript?.src?new URL(document.currentScript.src).searchParams.get('v'):null;
+const localRegionLabels=regionalAnchors.map(([name,lon,lat])=>({name,kind:'region',priority:499,point:globeVector(lon,lat)}));
 const CACHE_LIMIT=48,CACHE_TTL=3600000,MAX_CONCURRENT=3;
 const tileCache=new Map(),failures=new Map();
 function cached(key){
@@ -33,7 +35,7 @@ export function mountGlobeDetail(container,options={}){
   return false;
  }
  function statusText(){
-  if(!plan.tiles.length)return 'Country view · Zoom for local detail';
+  if(!plan.tiles.length)return 'Country and Admin-1 boundaries · Zoom for local detail';
   const ready=plan.tiles.filter(t=>cached(tileKey(t))).length;
   const failed=plan.tiles.filter(t=>recentFailure(tileKey(t))||cached(tileKey(t))?.partial).length;
   return detailLevel(plan.z)+' · Z'+plan.z+(workerUnavailable?' · Detail unavailable':failed===plan.tiles.length?' · Source unavailable; base geography retained':failed?' · Partial geographic coverage':ready===plan.tiles.length?'':' · Loading visible detail…');
@@ -63,7 +65,8 @@ export function mountGlobeDetail(container,options={}){
    ctx.setLineDash(dispute==='true'?[4,3]:[]);ctx.stroke();
   }
   ctx.setLineDash([]);
-  const labels=[...loaded.flatMap(t=>t.labels),...(plan.z<5||!loaded.length?countryLabels:[])].sort((a,b)=>a.priority-b.priority);
+  const localRegions=basis.distance<2.45&&(plan.z<=7||!loaded.length||loaded.some(t=>t.partial))?localRegionLabels:[];
+  const labels=[...loaded.flatMap(t=>t.labels),...localRegions,...(plan.z<5||!loaded.length?countryLabels:[])].sort((a,b)=>a.priority-b.priority);
   const occupied=[],seen=new Set();let drawn=0;
   ctx.textAlign='center';ctx.textBaseline='middle';
   for(const label of labels){
