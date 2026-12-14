@@ -5,7 +5,7 @@ const CACHE_LIMIT=48,CACHE_TTL=3600000,MAX_CONCURRENT=3;
 const tileCache=new Map(),failures=new Map();
 function cached(key){
  const item=tileCache.get(key);if(!item)return null;
- if(Date.now()-item.at>CACHE_TTL){tileCache.delete(key);return null;}
+ if(Date.now()-item.at>(item.detail.partial?30000:CACHE_TTL)){tileCache.delete(key);return null;}
  return item.detail;
 }
 function remember(key,detail){tileCache.delete(key);tileCache.set(key,{detail,at:Date.now()});while(tileCache.size>CACHE_LIMIT)tileCache.delete(tileCache.keys().next().value);}
@@ -17,7 +17,7 @@ export function mountGlobeDetail(container,options={}){
  const credit=document.createElement('div');credit.className='globe-detail-credit';
  const status=document.createElement('span');status.className='globe-detail-status';status.setAttribute('aria-live','polite');credit.append(status);
  const links=document.createElement('span');links.className='globe-detail-attribution';
- for(const [text,href] of [['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap contributors','https://www.openstreetmap.org/copyright']]){
+ for(const [text,href] of [['Natural Earth','https://www.naturalearthdata.com/'],['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap contributors','https://www.openstreetmap.org/copyright']]){
   if(links.childNodes.length)links.append(document.createTextNode(' · '));
   const a=document.createElement('a');a.textContent=text;a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a);
  }
@@ -34,8 +34,8 @@ export function mountGlobeDetail(container,options={}){
  function statusText(){
   if(!plan.tiles.length)return 'Country view · Zoom for local detail';
   const ready=plan.tiles.filter(t=>cached(tileKey(t))).length;
-  const failed=plan.tiles.filter(t=>recentFailure(tileKey(t))).length;
-  return detailLevel(plan.z)+' · Z'+plan.z+(workerUnavailable?' · Detail unavailable':ready===plan.tiles.length?'':ready===0&&failed===plan.tiles.length?' · Detail unavailable; base globe retained':failed?' · Partial geographic coverage':' · Loading visible detail…');
+  const failed=plan.tiles.filter(t=>recentFailure(tileKey(t))||cached(tileKey(t))?.partial).length;
+  return detailLevel(plan.z)+' · Z'+plan.z+(workerUnavailable?' · Detail unavailable':failed===plan.tiles.length?' · Source unavailable; base geography retained':failed?' · Partial geographic coverage':ready===plan.tiles.length?'':' · Loading visible detail…');
  }
  function draw(full=false){
   if(disposed||!ctx||!pose||document.hidden||!container.isConnected||!w||!h)return;
@@ -68,7 +68,7 @@ export function mountGlobeDetail(container,options={}){
   for(const label of labels){
    if(drawn>=(full?95:60))break;
    const point=detailProject(label.point,basis,w,h);if(!point)continue;const [x,y]=point;
-   const major=['country','state','province','county','district'].includes(label.kind),city=label.kind==='city';
+   const major=['country','state','province','region','county','district'].includes(label.kind),city=label.kind==='city';
    const size=major?12:city?12:10.5;
    ctx.font=(major?'600 ':'500 ')+size+'px system-ui, sans-serif';
    const width=Math.min(w,ctx.measureText(label.name).width)+10;
