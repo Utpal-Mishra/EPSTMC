@@ -525,3 +525,8 @@ Actual work/record date: 28 November 2026. [Evidence](steps/D28.md).
 | --- | --- |
 | Product / Feature | [GLOBE-ACTIONS-01](steps/GLOBE-ACTIONS-01.md) aligns the three story actions and gives wrapped rows the same spacing as the rest of Explore. |
 | Experiment | Worker builds passed. The Site checkout passed 208 tests and the GitHub checkout passed 202. |
+
+
+## 14 December 2026 — Phase A release integration
+
+All 13 audit registers and P0-01–P0-10 acceptance results are recorded in [PHASE-A](steps/PHASE-A-2026-12-14.md). PR #27 merged as `099bf27207f19078cb5c64e5ab6778fc6eb699d2`; superseded PR #25 closed. Both pre-merge and post-merge CI passed all five jobs; merged website suite 208/208. Owner-private Site publication, authenticated browser QA and live feed refresh remain blocked by missing hosting access. No video, editorial approval, paid provider activation or privacy changes.
