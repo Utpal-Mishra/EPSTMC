@@ -48,7 +48,7 @@ let timelineGroups=[],threadVoiceToken=0;
 function setTimelineCatalogue(graph){timelineGroups=timelineCatalogue(graph);}
 function timelineIndicators(item){
  const symbol='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 2v12M3 3h10M3 8h7M3 13h10"/><circle cx="3" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/></svg>';
- return timelineMatches(item,timelineGroups).map(({group,kind})=>'<a class="timeline-indicator" href="'+h(threadLink(group.id))+'" title="'+(kind==='direct'?'Open source-linked dated developments':'Topic match only; not an independently established event')+'">'+symbol+(kind==='direct'?'Timeline':'Related timeline')+' · '+group.events.length+'</a>').join('');
+ return timelineMatches(item,timelineGroups).map(({group,kind})=>'<a class="timeline-indicator" data-timeline-kind="'+kind+'" href="'+h(threadLink(group.id))+'" title="'+(kind==='direct'?'Open source-linked dated developments':'Topic match only; not an independently established event')+'">'+symbol+(kind==='direct'?'Timeline':'Related timeline')+' · '+group.events.length+'</a>').join('');
 }
 function renderTimelineLibrary(){
  mediaMode='read';
