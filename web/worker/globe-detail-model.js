@@ -57,7 +57,9 @@ export function detailProject(point,basis,width,height){
  const f=height/(2*Math.tan(21*RAD)),right=basis.right,up=basis.up;
  return [width/2+(point[0]*right[0]+point[1]*right[1]+point[2]*right[2])*f/depth,height/2-(point[0]*up[0]+point[1]*up[1]+point[2]*up[2])*f/depth];
 }
-const placeZoom={country:3,state:4,province:4,county:6,district:7,city:5,town:8,village:10,hamlet:12,borough:11,suburb:11,quarter:12,neighbourhood:13,isolated_dwelling:14,island:8};
+const placeZoom={country:3,state:4,province:4,region:4,county:6,district:7,city:5,town:8,village:10,hamlet:12,borough:11,suburb:11,quarter:12,neighbourhood:13,isolated_dwelling:14,island:8};
 export function placeVisible(kind,z){return Object.hasOwn(placeZoom,kind)&&z>=placeZoom[kind];}
 export function boundaryVisible(level,z){return Number.isInteger(level)&&level>=2&&level<=(z<5?4:z<7?5:z<9?6:z<11?8:10);}
 export function labelPriority(kind,rank){return (placeZoom[kind]??20)*100+Math.max(0,Math.min(99,Number(rank)||50));}
+
+export function regionLabelsForTile(anchors,tile){if(tile.z<4||tile.z>10)return [];return anchors.filter(([name,lon,lat])=>name&&Number.isFinite(lon)&&Number.isFinite(lat)).flatMap(([name,lon,lat])=>{const [x,y]=mercatorTile(lon,lat,tile.z);return Math.floor(x)===tile.x&&Math.floor(y)===tile.y?[{name,kind:'region',priority:499,point:tileVector(x-tile.x,y-tile.y,1,tile)}]:[];}).slice(0,200);}
