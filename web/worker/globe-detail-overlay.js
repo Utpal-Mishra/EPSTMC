@@ -1,7 +1,7 @@
 // Screen-space vector overlay, projected onto the same spherical surface as both renderers.
 import regionalAnchors from 'atlas-region-anchors';
-import {globeBasis,globeVector} from './globe-model.js';
-import {detailPlan,detailProject,detailLevel,tileKey} from './globe-detail-model.js';
+import {globeBasis,globeVector,globePixelRatio} from './globe-model.js';
+import {detailPlan,detailProject,detailLevel,tileKey,globeLabelLayout} from './globe-detail-model.js';
 const workerVersion=typeof document!=='undefined'&&document.currentScript?.src?new URL(document.currentScript.src).searchParams.get('v'):null;
 const localRegionLabels=regionalAnchors.map(([name,lon,lat])=>({name,kind:'region',priority:499,point:globeVector(lon,lat)}));
 const CACHE_LIMIT=48,CACHE_TTL=3600000,MAX_CONCURRENT=3;
@@ -27,10 +27,11 @@ export function mountGlobeDetail(container,options={}){
  credit.append(links);container.append(credit);
  let worker=null,workerUnavailable=false,disposed=false,pose=null,plannedPose=null,plan={z:0,tiles:[]},w=0,h=0,ratio=1,timer=0,drawTimer=0,serial=0,lastDraw=0,lastStatus='',moving=false;
  const pending=new Map(),countryLabels=Object.values(options.stats?.byCountry||{}).filter(c=>c.center&&c.name).map(c=>({name:c.name,kind:'country',priority:c.id===options.selected?-100:Math.max(0,100-(c.total||0)),point:globeVector(...c.center)}));
+ const featured=(options.featuredPlaces||[]).map(place=>({name:place.name,kind:place.kind,point:globeVector(...place.center),featured:true}));
  const setStatus=text=>{if(text!==lastStatus){status.textContent=text;lastStatus=text;}};
  function resize(){
   const width=container.clientWidth,height=container.clientHeight;
-  const scale=Math.min(2.5,Math.max(1,globalThis.devicePixelRatio||1),2048/Math.max(1,width,height));
+  const scale=globePixelRatio(width,height,globalThis.devicePixelRatio);
   if(w!==width||h!==height||ratio!==scale){w=width;h=height;ratio=scale;canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));ctx?.setTransform(ratio,0,0,ratio,0,0);return true;}
   return false;
  }
@@ -66,24 +67,35 @@ export function mountGlobeDetail(container,options={}){
   }
   ctx.setLineDash([]);
   const localRegions=basis.distance<2.45&&(plan.z<=7||!loaded.length||loaded.some(t=>t.partial))?localRegionLabels:[];
-  const labels=[...loaded.flatMap(t=>t.labels),...localRegions,...(plan.z<5||!loaded.length?countryLabels:[])].sort((a,b)=>a.priority-b.priority);
-  const occupied=[],seen=new Set();let drawn=0;
+  const context=[...loaded.flatMap(t=>t.labels),...localRegions,...(plan.z<5||!loaded.length?countryLabels:[])].sort((a,b)=>a.priority-b.priority);
+  const bottom=Math.max(26,credit.offsetHeight+6);
+  const projected=[...featured,...context].flatMap(label=>{
+   const point=detailProject(label.point,basis,w,h);
+   if(!point)return [];
+   const [x,y]=point;
+   return x>=5&&x<=w-5&&y>=5&&y<=h-bottom?[{...label,x,y}]:[];
+  });
+  const featuredPins=[];
+  for(const point of projected.filter(label=>label.featured)){
+   if(featuredPins.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<10))continue;
+   featuredPins.push(point);
+   ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);
+   ctx.lineWidth=3;ctx.strokeStyle='#102624';ctx.stroke();
+   ctx.fillStyle='#ffeca9';ctx.fill();
+  }
   ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const label of labels){
-   if(drawn>=(full?95:60))break;
-   const point=detailProject(label.point,basis,w,h);if(!point)continue;const [x,y]=point;
-   const major=['country','state','province','region','county','district'].includes(label.kind),city=label.kind==='city';
-   const size=major?12:city?12:10.5;
-   ctx.font=(major?'600 ':'500 ')+size+'px system-ui, sans-serif';
-   const width=Math.min(w,ctx.measureText(label.name).width)+10;
-   if(x-width/2<5||x+width/2>w-5||y<9||y>h-34)continue;
-   const id=label.kind+'|'+label.name+'|'+Math.round(x/12)+'|'+Math.round(y/12);
-   if(seen.has(id))continue;
-   const box=[x-width/2,y-9,x+width/2,y+9];
-   if(occupied.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;
-   seen.add(id);occupied.push(box);drawn++;
-   ctx.lineWidth=3.1;ctx.strokeStyle='#102624e8';ctx.strokeText(label.name,x,y,width-10);
-   ctx.fillStyle=major?'#dce9d5':city?'#d2e6df':'#bcd3c9';ctx.fillText(label.name,x,y,width-10);
+  const setFont=label=>{
+   const major=['country','state','province','region','city'].includes(label.kind);
+   const size=label.featured?15:major?13:12;
+   ctx.font=(label.featured?'700 ':major?'600 ':'500 ')+size+'px system-ui, sans-serif';
+   return size;
+  };
+  const measure=label=>({size:setFont(label),width:ctx.measureText(label.name).width});
+  const labelLimit=Math.min(full?42:25,Math.max(8,Math.floor(w*(h-bottom)/(featured.length?11000:8500))));
+  for(const label of globeLabelLayout(projected,measure,w,h,bottom,labelLimit)){
+   setFont(label);
+   ctx.lineWidth=label.featured?5:3.5;ctx.strokeStyle='#102624';ctx.strokeText(label.name,label.textX,label.textY);
+   ctx.fillStyle=label.featured?'#fff1c2':'#e0ece2';ctx.fillText(label.name,label.textX,label.textY);
   }
   setStatus(statusText());
  }

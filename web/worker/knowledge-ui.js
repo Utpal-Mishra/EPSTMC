@@ -65,16 +65,15 @@ function renderAtlas(){
  const chosen=relations.find(r=>r.id===f.relation)||null;
  let shown=relations.slice(0,graphRelationshipLimit);
  if(chosen&&!shown.includes(chosen))shown=[...shown.slice(0,-1),chosen];
- const comparisonEndpoints=new Set();
+ const arcPaths=new Set();
  const arcs=(chosen?[chosen,...shown.filter(r=>r!==chosen)]:shown).flatMap(r=>{
   const a=entities.get(r.from_id),b=entities.get(r.to_id);
   const from=a?.center||entities.get(a?.country_id)?.center,to=b?.center||entities.get(b?.country_id)?.center;
   if(!from||!to||from.every((value,i)=>value===to[i]))return [];
-  if(comparisonView&&!r.directed&&r.status!=='source_supported'){
-   const endpoints=[r.from_id,r.to_id].sort().join('|');
-   if(comparisonEndpoints.has(endpoints))return [];
-   comparisonEndpoints.add(endpoints);
-  }
+  // Stacked paths obscure the map. Every relationship remains selectable in Linked insights.
+  const path=[from.join(','),to.join(',')].sort().join('|');
+  if(arcPaths.has(path))return [];
+  arcPaths.add(path);
   return [{id:r.id,from,to,label:r.label,status:r.status,selected:r===chosen,directed:r.directed,earlier:scopedEvent&&!currentLink(r)&&r!==chosen}];
  });
  const currentThread=scopedEvent&&typeof timelineGroups!=='undefined'?timelineGroups.find(group=>group.events.some(event=>event.id===scopedEvent.id)):null;
@@ -114,14 +113,18 @@ function renderAtlas(){
  document.querySelectorAll('[data-graph-view]').forEach(b=>b.onclick=()=>graphGo({view:b.dataset.graphView,item:b.dataset.graphView==='all'?'':selection.item,event:'',relation:'',panel:b.dataset.graphView==='timeline'?'globe':selection.panel}));
  $('#graph-filters').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(data.from&&data.to&&data.from>data.to){tell('Choose a start date before the end date.',true);return;}graphGo({...data,...(data.geography!==f.geography?{place:''}:{}),event:'',relation:''});};$('#graph-reset-filters').onclick=()=>graphGo({region:'',geography:'',place:'',from:'',to:'',metric:'stories',cats:null,item:'',event:'',relation:'',view:'all',country:''});
  document.querySelectorAll('[data-globe-category]').forEach(el=>el.onchange=()=>graphGo({cats:[...document.querySelectorAll('[data-globe-category]:checked')].map(x=>x.dataset.globeCategory).join('|'),event:'',relation:''}));$('#globe-all-categories').onclick=()=>graphGo({cats:null,event:'',relation:''});
- const cameraTarget=p.newPlaces.find(place=>place.kind==='location')||p.newPlaces[0];
- const focusKey=[comparisonView?'':country?.id,selection.item,f.view].join('|');
- const centerChanged=atlasGlobeCenteredCountry!==focusKey||!!cameraTarget&&atlasGlobeFocusEvent!==scopedEvent?.id||!!chosen&&atlasGlobeFocusRelation!==chosen.id;
- atlasGlobeFocusEvent=scopedEvent?.id;
+ const mappedPlaces=(scopedEvent?.entity_ids||selected?.entity_ids||[]).map(id=>entities.get(id)).filter(place=>place?.center);
+ const specificCountries=new Set(mappedPlaces.filter(place=>place.kind==='location').map(place=>place.country_id));
+ const featuredPlaces=mappedPlaces.filter(place=>!specificCountries.has(place.id));
+ const cameraTarget=featuredPlaces.find(place=>place.kind==='location');
+ const focusKey=[comparisonView?'':country?.id,selection.item,f.view,...featuredPlaces.map(place=>place.id)].join('|');
+ const centerChanged=atlasGlobeCenteredCountry!==focusKey||atlasGlobeFocusRelation!==chosen?.id;
  atlasGlobeFocusRelation=chosen?.id;
  atlasGlobeCenteredCountry=focusKey;
- const center=chosen?arcs.find(arc=>arc.selected)?.from:cameraTarget?.center;
- if(window.EPSTMCGlobe)atlasGlobeInstance=window.EPSTMCGlobe.mount($('#atlas-globe-stage'),{stats:p.stats,selected:comparisonView?'':country?.id||'',center:center||(!comparisonView&&country?.center)||arcs[0]?.from||[-20,20],pose:centerChanged?null:atlasGlobePose,rotate:globeRotating,highlights:p.newPlaces,arcs,onRelationship:pickRelation,onSelect:pickCountry,onPlace:pickPlace,onInteraction:active=>{atlasGlobeInteracting=active;}});else $('#atlas-globe-stage').innerHTML='<p>3D globe unavailable. Exact coverage counts and relationship buttons remain available.</p>';
+ const activeArc=arcs.find(arc=>arc.selected);
+ const focusCenters=activeArc?[activeArc.from,activeArc.to]:cameraTarget?featuredPlaces.map(place=>place.center):[];
+ const center=activeArc?.from||cameraTarget?.center||featuredPlaces[0]?.center;
+ if(window.EPSTMCGlobe)atlasGlobeInstance=window.EPSTMCGlobe.mount($('#atlas-globe-stage'),{stats:p.stats,selected:comparisonView?'':country?.id||'',center:center||(!comparisonView&&country?.center)||arcs[0]?.from||[-20,20],pose:centerChanged?null:atlasGlobePose,rotate:globeRotating,focusCenters,featuredPlaces,arcs,onRelationship:pickRelation,onSelect:pickCountry,onPlace:pickPlace,onInteraction:active=>{atlasGlobeInteracting=active;}});else $('#atlas-globe-stage').innerHTML='<p>3D globe unavailable. Exact coverage counts and relationship buttons remain available.</p>';
  const rotationButton=$('#atlas-toggle-rotation');
  rotationButton.disabled=!atlasGlobeInstance;
  rotationButton.onclick=()=>{

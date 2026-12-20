@@ -29,7 +29,7 @@ function reducePath(path,limit){if(path.length<=limit)return path;const step=Mat
 function waterPaths(path,extent){const out=[];let current=[];for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];const edge=(a[0]<=0&&b[0]<=0)||(a[0]>=extent&&b[0]>=extent)||(a[1]<=0&&b[1]<=0)||(a[1]>=extent&&b[1]>=extent);if(edge){if(current.length>1)out.push(current);current=[];continue;}if(!current.length)current.push(a);current.push(b);}if(current.length>1)out.push(current);return out;}
 export function decodeDetailTile(bytes,tile){
  if(!(bytes instanceof Uint8Array)||bytes.length>DETAIL_MAX_BYTES)throw Error('Tile exceeds size budget');
- const layers=[];new Pbf(bytes).fields((n,w,r)=>{if(n===3&&w===2){const part=r.bytes(),name=layerName(part);if(name==='boundary'||name==='place'||(name==='water'&&tile.z>=8))layers.push(layer(part));return true;}return false;});
+ const layers=[];new Pbf(bytes).fields((n,w,r)=>{if(n===3&&w===2){const part=r.bytes(),name=layerName(part);if(name==='boundary'||name==='place'||(name==='water'&&tile.z>=6))layers.push(layer(part));return true;}return false;});
  const result={lines:[],labels:[]};let vertices=0;
  layers.sort((a,b)=>({boundary:0,place:1,water:2}[a.name]-({boundary:0,place:1,water:2}[b.name])));
  for(const l of layers){if(!Number.isInteger(l.extent)||l.extent<256||l.extent>65536)continue;

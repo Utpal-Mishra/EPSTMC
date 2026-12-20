@@ -57,6 +57,26 @@ export function detailProject(point,basis,width,height){
  const f=height/(2*Math.tan(21*RAD)),right=basis.right,up=basis.up;
  return [width/2+(point[0]*right[0]+point[1]*right[1]+point[2]*right[2])*f/depth,height/2-(point[0]*up[0]+point[1]*up[1]+point[2]*up[2])*f/depth];
 }
+// Keep larger, high-priority labels separate from surrounding map context.
+export function globeLabelLayout(labels,measure,width,height,bottomInset,limit){
+ const layout=[];
+ for(const label of labels){
+  if(layout.length>=limit)break;
+  const {name,x,y,featured}=label;
+  const {width:measured,size}=measure(label);
+  const halfWidth=measured/2+7,halfHeight=size/2+5;
+  if(layout.some(other=>other.name.toLowerCase()===name.toLowerCase()&&Math.hypot(other.x-x,other.y-y)<72))continue;
+  const positions=featured?[{x,y:y-17},{x,y:y+17}]:[{x,y}];
+  for(const p of positions){
+   const box=[p.x-halfWidth,p.y-halfHeight,p.x+halfWidth,p.y+halfHeight];
+   if(box[0]<5||box[1]<5||box[2]>width-5||box[3]>height-bottomInset)continue;
+   if(layout.some(other=>box[0]<other.box[2]&&box[2]>other.box[0]&&box[1]<other.box[3]&&box[3]>other.box[1]))continue;
+   layout.push({...label,textX:p.x,textY:p.y,size,box});
+   break;
+  }
+ }
+ return layout;
+}
 const placeZoom={country:3,state:4,province:4,region:4,county:6,district:7,city:5,town:8,village:10,hamlet:12,borough:11,suburb:11,quarter:12,neighbourhood:13,isolated_dwelling:14,island:8};
 export function placeVisible(kind,z){return Object.hasOwn(placeZoom,kind)&&z>=placeZoom[kind];}
 export function boundaryVisible(level,z){return Number.isInteger(level)&&level>=2&&level<=(z<5?4:z<7?5:z<9?6:z<11?8:10);}

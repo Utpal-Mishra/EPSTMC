@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {atlasProgram,countryMentions} from '../worker/atlas.js';
 import {buildKnowledgeGraph} from '../worker/knowledge-model.js';
+import {GLOBAL_TIMELINE_ITEMS} from '../worker/global-timeline.js';
 import {sourceLinkProgram} from '../worker/source-links.js';
 import {parseRoute} from '../worker/reader-tools.js';
 import seed from '../worker/case-study.json' with {type:'json'};
@@ -110,4 +111,26 @@ test('timeline side panels show later recorded developments without advancing th
  assert.match(html,/Related news in this timeline/);
  assert.match(html,/1 dated developments through this step/);
  assert.match(html,/0 of 0 connections shown/);
+});
+
+test('Scotland timeline frames the current mapped location when consecutive events reuse it',()=>{
+ const rows=GLOBAL_TIMELINE_ITEMS.filter(item=>item.thread_id==='scotland-data-centres');
+ const graph=buildKnowledgeGraph([],rows,[{id:'GB',name:'United Kingdom',center:[-2,54]}],()=>false);
+ const x=harness('#/explore?view=timeline&item=global:scotland-zone');
+ x.run(`atlasGraph={...${JSON.stringify(graph)},coverage:atlasGraph.coverage};renderAtlas()`);
+ x.run(`window.EPSTMCGlobe={
+  mount(_element,options){
+   window.lastGlobe=options;
+   return {getPose(){return {position:[1,1,1]};},dispose(){}};
+  }
+ };renderAtlas()`);
+ const currentPlaces=()=>JSON.parse(x.run('JSON.stringify(window.lastGlobe.featuredPlaces.map(p=>p.name))'));
+ assert.deepEqual(currentPlaces(),['Airdrie']);
+ assert.equal(x.run('window.lastGlobe.focusCenters.length'),1);
+ x.run(`graphGo({event:atlasGraph.events[1].id})`);
+ assert.deepEqual(currentPlaces(),['Airdrie']);
+ assert.ok(x.run('window.lastGlobe.pose'));
+ x.run(`graphGo({event:atlasGraph.events[2].id})`);
+ assert.deepEqual(currentPlaces(),['Scotland area']);
+ assert.equal(x.run('window.lastGlobe.pose'),null);
 });

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {globeBasis,globeVector,sphereSurface} from '../worker/globe-model.js';
-import {detailPlan,detailProject,detailZoomDistance,detailRotateScale,DETAIL_MIN_DISTANCE,DETAIL_MAX_TILES,placeVisible,boundaryVisible,mercatorTile,tileVector,regionLabelsForTile} from '../worker/globe-detail-model.js';
+import {detailPlan,detailProject,detailZoomDistance,detailRotateScale,DETAIL_MIN_DISTANCE,DETAIL_MAX_TILES,placeVisible,boundaryVisible,mercatorTile,tileVector,regionLabelsForTile,globeLabelLayout} from '../worker/globe-detail-model.js';
 import {decodeDetailTile} from '../worker/globe-detail-decode.js';
 import {mapTileRoute,parseTilePath,boundedBytes} from '../worker/globe-tile-route.js';
 import {siteAssets} from '../worker/site-assets.js';
@@ -90,4 +90,17 @@ test('private proxy forwards only bounded tile coordinates and rejects malformed
 test('worker asset is bundled as a same-origin script',()=>{
  assert.ok(siteAssets['/atlas-detail-worker.js'].body.length>1000);
  assert.match(siteAssets['/atlas-detail-worker.js'].type,/javascript/);
+});
+
+test('story location labels take precedence over duplicate and overlapping map context',()=>{
+ const labels=[
+  {name:'Airdrie',x:120,y:80,featured:true},
+  {name:'Airdrie',x:120,y:81},
+  {name:'North Lanarkshire',x:130,y:66},
+  {name:'Edinburgh',x:220,y:110},
+  {name:'Hidden under attribution',x:150,y:244},
+ ];
+ const layout=globeLabelLayout(labels,label=>({width:label.name.length*7,size:13}),300,260,32,8);
+ assert.deepEqual(layout.map(label=>label.name),['Airdrie','Edinburgh']);
+ assert.equal(layout[0].textY,63);
 });
