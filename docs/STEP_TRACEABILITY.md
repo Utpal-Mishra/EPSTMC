@@ -250,3 +250,9 @@ Private Site version 10 deployed successfully at 03:29 UTC from hosted source `7
 
 - [TIMELINE-05](steps/TIMELINE-05.md) connects headlines, source-linked events, narration and the globe.
 - [UI-READ-LISTEN-01](steps/UI-READ-LISTEN-01.md) aligns the story and timeline format controls.
+
+## Story map readability
+
+| Step | Separate record | Status | Dependency |
+| --- | --- | --- | --- |
+| GLOBE-CLARITY-01 | [Globe readability for news stories](steps/GLOBE-CLARITY-01.md) | Implemented | Progressive globe detail and evidence-linked locations |

@@ -535,3 +535,12 @@ All 13 audit registers and P0-01–P0-10 acceptance results are recorded in [PHA
 | --- | --- | --- |
 | TIMELINE-05 · Product / Feature | Link headlines to recorded events and carry the selected event between timeline formats and Atlas. | Event identity comes from the existing graph and original source URLs. Related coverage retains its publication date. |
 | UI-READ-LISTEN-01 · Product / Feature | Give Read and Listen matching dimensions across story and timeline views. | Shared format styling uses an 88 × 44 CSS pixel target with wrapping. |
+
+## 20 December 2026 — GLOBE-CLARITY-01
+
+| Register | Record |
+| --- | --- |
+| Product / Feature | [GLOBE-CLARITY-01](steps/GLOBE-CLARITY-01.md) frames active story locations, uses compact labelled markers, and reduces overlapping map labels and paths. |
+| System | Both renderers use a bounded onscreen resolution. The software renderer interpolates a 4096 × 2048 base texture and retains its smaller frame during interaction. |
+| Data & Integration | Map focus uses existing geographic evidence. More detailed water outlines can appear at regional zoom when the tile provider supplies them. |
+| Risk & Assumption | The bundled boundaries remain visible if the tile provider is unavailable. Their source geometry determines how much detail is available in that state. |
